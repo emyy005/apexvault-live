@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Treasury Operations Terminal | ApexVault</title>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand"><span class="brand-dot"></span> APEXVAULT <span class="badge badge-gold">ADMIN OPS</span></a>
+    <div class="nav-links">
+      <a href="index.html">Public Site</a>
+      <button onclick="logoutUser()" class="btn btn-outline">Sign Out</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <h1 style="font-size:1.75rem; margin-bottom:1.5rem;">Treasury Verification & Operations Console</h1>
+
+    <!-- Pending Deposits -->
+    <div class="card" style="margin-bottom:2rem;">
+      <h2 style="font-size:1.15rem; margin-bottom:1rem;">Pending Inbound Deposits</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Asset</th>
+              <th>Amount</th>
+              <th>Submitted TXID</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="admin-deposits-body">
+            <tr><td colspan="5" class="muted">Loading deposits...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pending Withdrawals -->
+    <div class="card" style="margin-bottom:2rem;">
+      <h2 style="font-size:1.15rem; margin-bottom:1rem;">Outbound Withdrawal Queue</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Asset</th>
+              <th>Amount</th>
+              <th>Destination</th>
+              <th>Broadcast TXID & Settle</th>
+            </tr>
+          </thead>
+          <tbody id="admin-withdrawals-body">
+            <tr><td colspan="5" class="muted">Loading withdrawals...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Custody Wallets -->
+      <div class="card">
+        <h2 style="font-size:1.15rem; margin-bottom:1rem;">Custody Deposit Wallets</h2>
+        <div id="wallets-editor"></div>
+      </div>
+
+      <!-- Vault Strategies -->
+      <div class="card">
+        <h2 style="font-size:1.15rem; margin-bottom:1rem;">Vault Strategy Controls</h2>
+        <div id="strategies-editor"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/supabase-client.js"></script>
+  <script>
+    async function initAdmin() {
+      const auth = await window.requireAuth("admin");
+      if (!auth) return;
+      loadAdminData();
+    }
+
+    async function loadAdminData() {
+      // 1. Deposits
+      const { data: deps } = await window.sb
+        .from("deposits")
+        .select("*, profiles(email, balance)")
+        .eq("status", "pending")
+        .order("created_at", { ascending: true });
+
+      const depBody = document.getElementById("admin-deposits-body");
+      depBody.innerHTML = (deps && deps.length) ? deps.map(d => `
+        <tr>
+          <td class="mono">${d.profiles?.email || d.user_id}</td>
+          <td>${d.asset}</td>
+          <td class="mono">$${Number(d.amount).toLocaleString()}</td>
+          <td class="mono">${d.txid}</td>
+          <td style="display:flex; gap:0.5rem;">
+            <button class="btn btn-primary" onclick="approveDeposit('${d.id}', '${d.user_id}', ${d.amount}, ${d.profiles?.balance || 0})">Approve & Credit</button>
+            <button class="btn btn-danger" onclick="rejectDeposit('${d.id}')">Reject</button>
+          </td>
+        </tr>
+      `).join("") : '<tr><td colspan="5" class="muted">No pending deposits.</td></tr>';
+
+      // 2. Withdrawals
+      const { data: wds } = await window.sb
+        .from("withdrawals")
+        .select("*, profiles(email, balance)")
+        .eq("status", "pending")
+        .order("created_at", { ascending: true });
+
+      const wdBody = document.getElementById("admin-withdrawals-body");
+      wdBody.innerHTML = (wds && wds.length) ? wds.map(w => `
+        <tr>
+          <td class="mono">${w.profiles?.email || w.user_id}</td>
+          <td>${w.asset}</td>
+          <td class="mono">$${Number(w.amount).toLocaleString()}</td>
+          <td class="mono">${w.destination_address}</td>
+          <td>
+            <div style="display:flex; gap:0.5rem;">
+              <input type="text" id="txid-${w.id}" class="mono" placeholder="Outbound TXID" style="min-width:170px;" />
+              <button class="btn btn-primary" onclick="settleWithdrawal('${w.id}', '${w.user_id}', '${w.asset}', ${w.amount}, '${w.destination_address}', ${w.profiles?.balance || 0})">Settle</button>
+            </div>
+          </td>
+        </tr>
+      `).join("") : '<tr><td colspan="5" class="muted">No pending withdrawals.</td></tr>';
+
+      // 3. Custody Wallets
+      const { data: wallets } = await window.sb.from("custody_wallets").select("*").order("asset");
+      document.getElementById("wallets-editor").innerHTML = (wallets || []).map(w => `
+        <div class="form-group">
+          <label>${w.asset}</label>
+          <div style="display:flex; gap:0.5rem;">
+            <input type="text" id="w-addr-${w.id}" class="mono" value="${w.address}" />
+            <button class="btn btn-outline" onclick="saveWallet('${w.id}')">Save</button>
+          </div>
+        </div>
+      `).join("");
+
+      // 4. Strategies
+      const { data: strats } = await window.sb.from("strategies").select("*").order("id");
+      document.getElementById("strategies-editor").innerHTML = (strats || []).map(s => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 0; border-bottom:1px solid var(--border);">
+          <div>
+            <strong>${s.name}</strong>
+            <div class="mono muted" style="font-size:0.8rem;">${s.apy}% APY &bull; ${s.active ? 'Active' : 'Paused'}</div>
+          </div>
+          <button class="btn btn-outline" onclick="toggleStrategy('${s.id}', ${!s.active})">
+            ${s.active ? 'Pause' : 'Activate'}
+          </button>
+        </div>
+      `).join("");
+    }
+
+    async function approveDeposit(depId, userId, amount, currentBal) {
+      await window.sb.from("deposits").update({ status: "approved" }).eq("id", depId);
+      await window.sb.from("profiles").update({ balance: Number(currentBal) + Number(amount) }).eq("id", userId);
+      window.showToast("Deposit approved and balance credited.");
+      loadAdminData();
+    }
+
+    async function rejectDeposit(depId) {
+      await window.sb.from("deposits").update({ status: "rejected" }).eq("id", depId);
+      window.showToast("Deposit rejected.");
+      loadAdminData();
+    }
+
+    async function settleWithdrawal(wdId, userId, asset, amount, destAddr, currentBal) {
+      const txid = document.getElementById("txid-" + wdId).value.trim();
+      if (!txid) return window.showToast("Enter outbound TXID first.", true);
+
+      const newBal = Math.max(0, Number(currentBal) - Number(amount));
+      await window.sb.from("profiles").update({ balance: newBal }).eq("id", userId);
+      await window.sb.from("withdrawals").update({ status: "settled", outbound_txid: txid }).eq("id", wdId);
+
+      const masked = destAddr.slice(0, 6) + "..." + destAddr.slice(-4);
+      await window.sb.from("public_ledger").insert({
+        asset,
+        amount,
+        destination_masked: masked,
+        txid
+      });
+
+      window.showToast("Withdrawal settled & broadcast to Public Ledger.");
+      loadAdminData();
+    }
+
+    async function saveWallet(id) {
+      const address = document.getElementById("w-addr-" + id).value.trim();
+      await window.sb.from("custody_wallets").update({ address }).eq("id", id);
+      window.showToast("Custody wallet updated.");
+    }
+
+    async function toggleStrategy(id, active) {
+      await window.sb.from("strategies").update({ active }).eq("id", id);
+      window.showToast("Strategy status updated.");
+      loadAdminData();
+    }
+
+    initAdmin();
+  </script>
+</body>
+</html>

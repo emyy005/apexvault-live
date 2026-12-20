@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Architecture | ApexVault</title>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand"><span class="brand-dot"></span> APEXVAULT</a>
+    <div class="nav-links">
+      <a href="index.html">Overview</a>
+      <a href="custody.html">Custody & Yield</a>
+      <a href="security.html" class="active">Security Architecture</a>
+      <a href="auth.html" class="btn btn-outline">Client Portal</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <span class="badge badge-green">ZERO-TRUST INFRASTRUCTURE</span>
+    <h1 style="font-size: 2.1rem; margin: 0.75rem 0 1.5rem;">Cryptographic & Operational Controls</h1>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>3-of-5 MPC Key Sharding</h3>
+        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">
+          Private keys are never reconstructed in memory. Signing shards are distributed across air-gapped HSM enclaves in Zurich, Singapore, and New York.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Row-Level Security (RLS)</h3>
+        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">
+          Every database query enforces PostgreSQL Row-Level Security policies bound to verified JWT claims, isolating client ledgers and treasury roles.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Out-of-Band Settlement</h3>
+        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">
+          All outbound withdrawals undergo manual multi-operator verification and TXID attestation before publication to the public settlement ledger.
+        </p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

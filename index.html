@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApexVault | Institutional Digital Asset Custody & Treasury</title>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand"><span class="brand-dot"></span> APEXVAULT</a>
+    <div class="nav-links">
+      <a href="index.html" class="active">Overview</a>
+      <a href="custody.html">Custody & Yield</a>
+      <a href="security.html">Security Architecture</a>
+      <a href="auth.html" class="btn btn-outline">Client Portal</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section style="padding: 3rem 0 2.5rem;">
+      <span class="badge badge-green">SOC 2 TYPE II &bull; MULTI-SIG MPC CUSTODY</span>
+      <h1 style="font-size: 2.75rem; line-height: 1.15; margin: 1rem 0; max-width: 780px;">
+        Sovereign Digital Asset Custody & Automated Treasury Yield
+      </h1>
+      <p class="muted" style="max-width: 640px; font-size: 1.05rem; margin-bottom: 1.75rem;">
+        Segregated cold-storage vaults, cryptographic proof-of-settlement ledgers, and institutional-grade treasury execution for funds, family offices, and high-net-worth desks.
+      </p>
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a href="auth.html" class="btn btn-primary">Open Institutional Account</a>
+        <a href="security.html" class="btn btn-outline">Inspect Security Stack</a>
+      </div>
+    </section>
+
+    <section class="grid-3" style="margin-bottom: 2.5rem;">
+      <div class="card">
+        <div class="muted" style="font-size: 0.8rem;">ASSETS UNDER CUSTODY (TVL)</div>
+        <div class="stat-val" style="color: var(--emerald);">$418,920,450</div>
+        <div class="muted" style="font-size: 0.8rem; margin-top: 0.35rem;">100% segregated MPC cold vaults</div>
+      </div>
+      <div class="card">
+        <div class="muted" style="font-size: 0.8rem;">NET TREASURY APY RANGE</div>
+        <div class="stat-val" style="color: var(--cyan);">6.4% – 14.8%</div>
+        <div class="muted" style="font-size: 0.8rem; margin-top: 0.35rem;">Delta-neutral & T-Bill backed pools</div>
+      </div>
+      <div class="card">
+        <div class="muted" style="font-size: 0.8rem;">AVERAGE SETTLEMENT SLA</div>
+        <div class="stat-val" style="color: var(--gold);">&lt; 18 Mins</div>
+        <div class="muted" style="font-size: 0.8rem; margin-top: 0.35rem;">On-chain TXID audit trail</div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 2.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div>
+          <h2 style="font-size: 1.2rem;">Public Proof-of-Settlement Ledger</h2>
+          <p class="muted" style="font-size: 0.85rem;">Live verified outbound treasury settlements broadcast on-chain.</p>
+        </div>
+        <span class="badge badge-green">LIVE SYNC</span>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Asset</th>
+              <th>Amount</th>
+              <th>Destination</th>
+              <th>Outbound TXID</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="public-ledger-body">
+            <tr>
+              <td colspan="6" class="muted">Loading verified settlements...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/supabase-client.js"></script>
+  <script>
+    async function loadPublicLedger() {
+      const tbody = document.getElementById("public-ledger-body");
+      if (!window.sb) {
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">Connect Supabase in assets/js/config.js to stream live verified settlements.</td></tr>';
+        return;
+      }
+      const { data, error } = await window.sb
+        .from("public_ledger")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(15);
+
+      if (error || !data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">No verified settlements published yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = data.map(row => `
+        <tr>
+          <td class="mono">${new Date(row.created_at).toLocaleString()}</td>
+          <td><strong>${row.asset}</strong></td>
+          <td class="mono" style="color: var(--emerald);">$${Number(row.amount).toLocaleString()}</td>
+          <td class="mono">${row.destination_masked}</td>
+          <td class="mono">
+            <a href="#" onclick="copyText('${row.txid}'); return false;" style="color: var(--cyan);">${row.txid.slice(0, 14)}...</a>
+          </td>
+          <td><span class="badge badge-green">SETTLED</span></td>
+        </tr>
+      `).join("");
+    }
+    loadPublicLedger();
+  </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Institutional Access | ApexVault</title>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand"><span class="brand-dot"></span> APEXVAULT</a>
+    <div class="nav-links">
+      <a href="index.html">Back to Site</a>
+    </div>
+  </nav>
+
+  <main class="container" style="max-width: 460px; padding-top: 3.5rem;">
+    <div class="card">
+      <div style="display:flex; gap:0.5rem; margin-bottom:1.5rem;">
+        <button id="tab-login" class="btn btn-primary" style="flex:1;" onclick="setMode('login')">Sign In</button>
+        <button id="tab-signup" class="btn btn-outline" style="flex:1;" onclick="setMode('signup')">Register</button>
+      </div>
+
+      <form id="auth-form">
+        <div class="form-group" id="name-group" style="display:none;">
+          <label>Full Legal / Entity Name</label>
+          <input type="text" id="full-name" placeholder="Apex Capital Partners" />
+        </div>
+        <div class="form-group">
+          <label>Institutional Email</label>
+          <input type="email" id="email" required placeholder="desk@institution.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="password" required placeholder="••••••••••••" />
+        </div>
+        <button type="submit" id="submit-btn" class="btn btn-primary" style="width:100%; margin-top:0.5rem;">
+          Authenticate Session
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/supabase-client.js"></script>
+  <script>
+    let mode = "login";
+    function setMode(m) {
+      mode = m;
+      document.getElementById("name-group").style.display = m === "signup" ? "block" : "none";
+      document.getElementById("tab-login").className = m === "login" ? "btn btn-primary" : "btn btn-outline";
+      document.getElementById("tab-signup").className = m === "signup" ? "btn btn-primary" : "btn btn-outline";
+      document.getElementById("submit-btn").textContent = m === "login" ? "Authenticate Session" : "Create Custody Account";
+    }
+
+    document.getElementById("auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!window.sb) return window.showToast("Configure assets/js/config.js first", true);
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const fullName = document.getElementById("full-name").value.trim();
+
+      if (mode === "signup") {
+        const { data, error } = await window.sb.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName } }
+        });
+        if (error) return window.showToast(error.message, true);
+        window.showToast("Account created! Redirecting...");
+        setTimeout(() => redirectByRole(data.user.id), 700);
+      } else {
+        const { data, error } = await window.sb.auth.signInWithPassword({ email, password });
+        if (error) return window.showToast(error.message, true);
+        redirectByRole(data.user.id);
+      }
+    });
+
+    async function redirectByRole(userId) {
+      const { data: profile } = await window.sb.from("profiles").select("role").eq("id", userId).single();
+      if (profile && profile.role === "admin") {
+        window.location.href = "admin.html";
+      } else {
+        window.location.href = "dashboard.html";
+      }
+    }
+  </script>
+</body>
+</html>
