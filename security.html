@@ -3,44 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noai, noimageai" />
   <title>Security Architecture | ApexVault</title>
   <link rel="stylesheet" href="assets/css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <nav class="navbar">
-    <a href="index.html" class="brand"><span class="brand-dot"></span> APEXVAULT</a>
-    <div class="nav-links">
+    <a href="index.html" class="brand"><span class="brand-dot"></span> <span data-cms="brand_name">APEXVAULT</span></a>
+    <button class="nav-toggle" onclick="toggleNav()" aria-label="Toggle Menu">&#9776;</button>
+    <div class="nav-links" id="nav-links">
       <a href="index.html">Overview</a>
-      <a href="custody.html">Custody & Yield</a>
-      <a href="security.html" class="active">Security Architecture</a>
+      <a href="custody.html">Custody &amp; Yield</a>
+      <a href="portfolio.html">Portfolio Tracker</a>
+      <a href="security.html" class="active">Security</a>
       <a href="auth.html" class="btn btn-outline">Client Portal</a>
     </div>
   </nav>
 
   <main class="container">
     <span class="badge badge-green">ZERO-TRUST INFRASTRUCTURE</span>
-    <h1 style="font-size: 2.1rem; margin: 0.75rem 0 1.5rem;">Cryptographic & Operational Controls</h1>
-
+    <h1 style="font-size: 2.1rem; margin: 0.75rem 0 1.5rem;">Cryptographic &amp; Operational Controls</h1>
     <div class="grid-3">
       <div class="card">
         <h3>3-of-5 MPC Key Sharding</h3>
-        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">
-          Private keys are never reconstructed in memory. Signing shards are distributed across air-gapped HSM enclaves in Zurich, Singapore, and New York.
-        </p>
+        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">Private keys are never reconstructed in memory. Signing shards are distributed across air-gapped HSM enclaves.</p>
       </div>
       <div class="card">
         <h3>Row-Level Security (RLS)</h3>
-        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">
-          Every database query enforces PostgreSQL Row-Level Security policies bound to verified JWT claims, isolating client ledgers and treasury roles.
-        </p>
+        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">Every database query enforces PostgreSQL Row-Level Security bound to verified JWT claims.</p>
       </div>
       <div class="card">
-        <h3>Out-of-Band Settlement</h3>
-        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">
-          All outbound withdrawals undergo manual multi-operator verification and TXID attestation before publication to the public settlement ledger.
-        </p>
+        <h3>Python AI Firewall</h3>
+        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">Included in <code>firewall/ai_firewall.py</code> (FastAPI) to detect automated AI scrapers and serve a static metadata summary page.</p>
       </div>
     </div>
   </main>
+
+  <footer class="footer" data-cms="footer_text">ApexVault Institutional Custody</footer>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/supabase-client.js"></script>
 </body>
 </html>

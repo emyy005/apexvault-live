@@ -1,42 +1,8 @@
-# ApexVault — Institutional Custody & Treasury Platform
+# ApexVault Capital — Complete Production Bundle (v9)
 
-## Folder Structure
-```text
-apexvault-company-ready/
-├── index.html                  # Public landing page + Live Proof-of-Settlement Ledger
-├── custody.html                # Vault yield tiers & active strategy breakdown
-├── security.html               # Zero-trust MPC & RLS security architecture
-├── auth.html                   # Client & Admin authentication portal
-├── dashboard.html              # Authenticated client custody & TXID submission terminal
-├── admin.html                  # Protected treasury operator verification console
-├── supabase_schema.sql         # PostgreSQL schema, triggers, RLS policies & seed data
-├── vercel.json                 # Clean URL routing & security headers for Vercel
-├── .gitignore                  # Standard Git ignore rules
-├── README.md                   # Deployment & setup runbook
-└── assets/
-    ├── css/
-    │   └── styles.css          # Institutional dark-mode emerald design system
-    └── js/
-        ├── config.js           # Pre-configured Supabase URL & Publishable Key
-        └── supabase-client.js  # Shared Supabase SDK client, RBAC route guards & helpers
-```
-
-## Production Setup Steps
-1. Supabase credentials are already pre-configured in `assets/js/config.js`.
-2. Push the contents of this folder directly to the root of `https://github.com/emyy005/apexvault-live.git`:
-   ```bash
-   git init
-   git add .
-   git commit -m "Production build: ApexVault institutional custody & treasury platform"
-   git branch -M main
-   git remote add origin https://github.com/emyy005/apexvault-live.git
-   git push -u origin main --force
-   ```
-3. Vercel will automatically detect the push, rebuild, and serve `index.html`.
-4. Add `apexvaultcapital.site` in Vercel **Settings -> Domains** with:
-   - A Record (`@`) -> `76.76.21.21`
-   - CNAME Record (`www`) -> `cname.vercel-dns.com`
-5. Register on `/auth.html`, then promote your account in Supabase SQL Editor:
-   ```sql
-   update public.profiles set role = 'admin' where email = 'your-admin-email@domain.com';
-   ```
+## Included Features
+- **Public Overview (`index.html`):** Dark-emerald & metallic-gold aesthetic, live Chart.js Doughnut Allocation Pie Chart & 7D/30D/90D Performance Line Chart, Public Proof-of-Settlement Ledger, and 500-Account Auto-Scrolling Sample Feed.
+- **Admin Ops & CMS (`admin.html`):** Pending Deposit Approval with **automatic invoice generation (`public.invoices`)**, Outbound Withdrawal Settlement, Client Email & Invoice Generator, DEMO badge ON/OFF toggle, AI Firewall Output Editor, Live CMS Wording Editor, Global Announcements, and Custody Wallet Management.
+- **Client Portal (`auth.html`, `dashboard.html`, `custody.html`, `portfolio.html`, `security.html`):** Full Supabase auth with password reset, deposit/withdrawal forms, vault strategies, and multi-chain read-only watchlist.
+- **Python AI Firewall (`firewall/ai_firewall.py`):** FastAPI bot-detection middleware with configurable static summary output (`/api/firewall/ai-output`, `/api/firewall/status`).
+- **Safe Database Schema (`supabase_schema.sql`):** Idempotent PostgreSQL migration with Row-Level Security (RLS) including `public.invoices`.

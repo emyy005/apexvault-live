@@ -3,43 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noai, noimageai" />
   <title>Custody & Yield Strategies | ApexVault</title>
   <link rel="stylesheet" href="assets/css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <nav class="navbar">
-    <a href="index.html" class="brand"><span class="brand-dot"></span> APEXVAULT</a>
-    <div class="nav-links">
+    <a href="index.html" class="brand"><span class="brand-dot"></span> <span data-cms="brand_name">APEXVAULT</span></a>
+    <button class="nav-toggle" onclick="toggleNav()" aria-label="Toggle Menu">&#9776;</button>
+    <div class="nav-links" id="nav-links">
       <a href="index.html">Overview</a>
-      <a href="custody.html" class="active">Custody & Yield</a>
-      <a href="security.html">Security Architecture</a>
+      <a href="custody.html" class="active">Custody &amp; Yield</a>
+      <a href="portfolio.html">Portfolio Tracker</a>
+      <a href="security.html">Security</a>
       <a href="auth.html" class="btn btn-outline">Client Portal</a>
     </div>
   </nav>
 
   <main class="container">
-    <h1 style="font-size: 2rem; margin-bottom: 0.5rem;">Institutional Vault Strategies</h1>
-    <p class="muted" style="margin-bottom: 2rem;">Active custody tiers governed by real-time risk parameters.</p>
-    <div id="strategies-grid" class="grid-3">
-      <div class="card muted">Loading strategies...</div>
-    </div>
+    <h1 style="font-size: 2rem; margin-bottom: 0.4rem;">Institutional Vault Strategies</h1>
+    <p class="muted" style="margin-bottom: 1.75rem;">Active custody tiers governed by real-time risk parameters.</p>
+    <div id="strategies-grid" class="grid-3"><div class="card muted">Loading strategies...</div></div>
   </main>
 
+  <footer class="footer" data-cms="footer_text">ApexVault Institutional Custody</footer>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/supabase-client.js"></script>
   <script>
     async function loadStrategies() {
       const grid = document.getElementById("strategies-grid");
-      if (!window.sb) {
-        grid.innerHTML = '<div class="card muted">Configure assets/js/config.js to load live vault tiers.</div>';
-        return;
-      }
+      if (!window.sb) { grid.innerHTML = '<div class="card muted">Configure assets/js/config.js.</div>'; return; }
       const { data, error } = await window.sb.from("strategies").select("*").order("apy", { ascending: true });
-      if (error || !data) {
-        grid.innerHTML = '<div class="card muted">Unable to fetch strategies.</div>';
-        return;
-      }
+      if (error || !data || !data.length) { grid.innerHTML = '<div class="card muted">No vault strategies published yet.</div>'; return; }
       grid.innerHTML = data.map(s => `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
@@ -48,7 +44,7 @@
           </div>
           <h3 style="margin-bottom:0.35rem;">${s.name}</h3>
           <div class="stat-val" style="color: var(--emerald); margin-bottom:0.75rem;">${s.apy}% APY</div>
-          <p class="muted" style="font-size:0.875rem; margin-bottom:1.25rem;">${s.description || ''}</p>
+          <p class="muted" style="font-size:0.875rem; margin-bottom:1.15rem;">${s.description || ''}</p>
           <div class="mono muted" style="font-size:0.8rem; margin-bottom:1rem;">Min Allocation: $${Number(s.min_deposit).toLocaleString()}</div>
           <a href="auth.html" class="btn btn-primary" style="width:100%;">Allocate Capital</a>
         </div>

@@ -1,50 +1,41 @@
-// Shared Supabase Client & Auth Helpers
 (function () {
-  const cfg = window.APEX_CONFIG || {};
-  const isConfigured =
-    cfg.SUPABASE_URL &&
-    !cfg.SUPABASE_URL.includes("YOUR_PROJECT_REF") &&
-    cfg.SUPABASE_ANON_KEY &&
-    !cfg.SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_PUBLIC_KEY");
-
-  window.isSupabaseConfigured = isConfigured;
-
-  if (isConfigured && window.supabase) {
-    window.sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  if (window.APEX_CONFIG && window.APEX_CONFIG.SUPABASE_URL && !window.APEX_CONFIG.SUPABASE_URL.includes("YOUR_PROJECT_REF") && window.supabase) {
+    window.sb = window.supabase.createClient(window.APEX_CONFIG.SUPABASE_URL, window.APEX_CONFIG.SUPABASE_ANON_KEY);
   } else {
     window.sb = null;
-    console.warn("[ApexVault] Supabase keys not yet configured in assets/js/config.js");
   }
 
+  window.toggleNav = function () {
+    const el = document.getElementById("nav-links");
+    if (el) el.classList.toggle("open");
+  };
+
   window.showToast = function (msg, isError = false) {
-    let el = document.getElementById("apex-toast");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "apex-toast";
-      el.className = "toast";
-      document.body.appendChild(el);
+    let t = document.getElementById("toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "toast";
+      document.body.appendChild(t);
     }
-    el.style.borderColor = isError ? "#ef4444" : "#10b981";
-    el.textContent = msg;
-    el.style.display = "block";
+    t.textContent = msg;
+    t.className = "show" + (isError ? " error" : "");
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => {
-      el.style.display = "none";
-    }, 3600);
+    window._toastTimer = setTimeout(() => { t.className = ""; }, 3200);
   };
 
-  window.copyText = async function (text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      window.showToast("Copied to clipboard: " + text.slice(0, 18) + "...");
-    } catch (e) {
-      window.showToast("Copy failed", true);
-    }
+  window.copyText = function (text) {
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => window.showToast("Copied to clipboard."));
   };
 
-  window.requireAuth = async function (requiredRole = null) {
+  window.logoutUser = async function () {
+    if (window.sb) await window.sb.auth.signOut();
+    window.location.href = "auth.html";
+  };
+
+  window.requireAuth = async function (requireAdmin = false) {
     if (!window.sb) {
-      window.showToast("Configure assets/js/config.js first", true);
+      window.showToast("Configure assets/js/config.js with Supabase credentials.", true);
       return null;
     }
     const { data: { session } } = await window.sb.auth.getSession();
@@ -52,25 +43,46 @@
       window.location.href = "auth.html";
       return null;
     }
-    const { data: profile, error } = await window.sb
-      .from("profiles")
-      .select("*")
-      .eq("id", session.user.id)
-      .single();
-
-    if (error || !profile) {
-      window.location.href = "auth.html";
+    const { data: profile } = await window.sb.from("profiles").select("*").eq("id", session.user.id).single();
+    if (requireAdmin && (!profile || profile.role !== "admin")) {
+      window.location.href = "dashboard.html";
       return null;
     }
-    if (requiredRole && profile.role !== requiredRole) {
-      window.location.href = profile.role === "admin" ? "admin.html" : "dashboard.html";
-      return null;
-    }
-    return { session, profile };
+    return { session, profile: profile || { id: session.user.id, email: session.user.email, balance: 0, role: "client" } };
   };
 
-  window.logoutUser = async function () {
-    if (window.sb) await window.sb.auth.signOut();
-    window.location.href = "index.html";
+  window.applySiteCMS = async function () {
+    let cms = {};
+    try {
+      const cached = localStorage.getItem("apex_cms_cache");
+      if (cached) cms = JSON.parse(cached);
+    } catch (_) {}
+
+    if (window.sb) {
+      try {
+        const { data } = await window.sb.from("site_content").select("*");
+        if (data && data.length) {
+          data.forEach(row => { cms[row.key] = row.value; });
+          localStorage.setItem("apex_cms_cache", JSON.stringify(cms));
+        }
+        const { data: anns } = await window.sb.from("announcements").select("*").eq("active", true).order("created_at", { ascending: false }).limit(1);
+        if (anns && anns.length) {
+          const bar = document.getElementById("announcement-bar");
+          if (bar) { bar.textContent = anns[0].message; bar.style.display = "block"; }
+        }
+      } catch (_) {}
+    }
+
+    document.querySelectorAll("[data-cms]").forEach(el => {
+      const key = el.getAttribute("data-cms");
+      if (cms[key] !== undefined && cms[key] !== "") el.textContent = cms[key];
+    });
+
+    const showDemo = cms.show_demo_label !== undefined ? String(cms.show_demo_label) !== "false" : (localStorage.getItem("apex_show_demo") !== "false");
+    document.querySelectorAll(".demo-label").forEach(el => {
+      el.style.display = showDemo ? "" : "none";
+    });
   };
+
+  document.addEventListener("DOMContentLoaded", window.applySiteCMS);
 })();

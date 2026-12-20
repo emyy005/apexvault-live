@@ -3,75 +3,140 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Treasury Operations Terminal | ApexVault</title>
+  <meta name="robots" content="noai, noimageai" />
+  <title>Admin Operations & CMS | ApexVault Capital</title>
   <link rel="stylesheet" href="assets/css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <nav class="navbar">
-    <a href="index.html" class="brand"><span class="brand-dot"></span> APEXVAULT <span class="badge badge-gold">ADMIN OPS</span></a>
-    <div class="nav-links">
-      <a href="index.html">Public Site</a>
-      <button onclick="logoutUser()" class="btn btn-outline">Sign Out</button>
+    <a href="index.html" class="brand"><span class="brand-dot"></span> <span data-cms="brand_name">APEXVAULT</span> <span class="badge badge-gold">ADMIN OPS</span></a>
+    <button class="nav-toggle" onclick="toggleNav()" aria-label="Toggle Menu">&#9776;</button>
+    <div class="nav-links" id="nav-links">
+      <a href="index.html">Live Site</a>
+      <a href="dashboard.html">Client View</a>
+      <button onclick="logoutUser()" class="btn btn-outline btn-sm">Sign Out</button>
     </div>
   </nav>
 
   <main class="container">
-    <h1 style="font-size:1.75rem; margin-bottom:1.5rem;">Treasury Verification & Operations Console</h1>
+    <div class="grid-3" style="margin-bottom:1.5rem;">
+      <div class="card">
+        <div class="muted" style="font-size:0.75rem;">PENDING DEPOSITS</div>
+        <div id="kpi-pending-deps" class="stat-val" style="color:var(--gold-soft);">0</div>
+      </div>
+      <div class="card">
+        <div class="muted" style="font-size:0.75rem;">PENDING WITHDRAWALS</div>
+        <div id="kpi-pending-wds" class="stat-val" style="color:var(--cyan);">0</div>
+      </div>
+      <div class="card">
+        <div class="muted" style="font-size:0.75rem;">DEMO BADGE VISIBILITY</div>
+        <div style="margin-top:0.5rem; display:flex; align-items:center; gap:0.75rem;">
+          <button id="demo-toggle-btn" class="btn btn-gold btn-sm" onclick="toggleDemoLabel()">DEMO: ON</button>
+        </div>
+      </div>
+    </div>
 
-    <!-- Pending Deposits -->
-    <div class="card" style="margin-bottom:2rem;">
-      <h2 style="font-size:1.15rem; margin-bottom:1rem;">Pending Inbound Deposits</h2>
-      <div style="overflow-x:auto;">
+    <!-- Pending Inbound Deposits -->
+    <div class="card" style="margin-bottom:1.5rem;">
+      <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Pending Inbound Deposits</h2>
+      <div class="scroll-hint">&larr; Swipe horizontally &rarr;</div>
+      <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Client</th>
-              <th>Asset</th>
-              <th>Amount</th>
-              <th>Submitted TXID</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="admin-deposits-body">
-            <tr><td colspan="5" class="muted">Loading deposits...</td></tr>
-          </tbody>
+          <thead><tr><th>Client</th><th>Asset</th><th>Amount</th><th>TXID</th><th>Action</th></tr></thead>
+          <tbody id="admin-deps-body"><tr><td colspan="5" class="muted">No pending deposits.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Issued Payment Invoices -->
+    <div class="card" style="margin-bottom:1.5rem;">
+      <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Issued Payment Invoices (Auto-Generated on Approval)</h2>
+      <div class="scroll-hint">&larr; Swipe horizontally &rarr;</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Invoice #</th><th>Client</th><th>Asset</th><th>Amount</th><th>TXID</th><th>Status</th><th>Issued</th></tr></thead>
+          <tbody id="admin-invoices-body"><tr><td colspan="7" class="muted">No invoices issued yet.</td></tr></tbody>
         </table>
       </div>
     </div>
 
     <!-- Pending Withdrawals -->
-    <div class="card" style="margin-bottom:2rem;">
-      <h2 style="font-size:1.15rem; margin-bottom:1rem;">Outbound Withdrawal Queue</h2>
-      <div style="overflow-x:auto;">
+    <div class="card" style="margin-bottom:1.5rem;">
+      <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Outbound Withdrawal Queue</h2>
+      <div class="scroll-hint">&larr; Swipe horizontally &rarr;</div>
+      <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Client</th>
-              <th>Asset</th>
-              <th>Amount</th>
-              <th>Destination</th>
-              <th>Broadcast TXID & Settle</th>
-            </tr>
-          </thead>
-          <tbody id="admin-withdrawals-body">
-            <tr><td colspan="5" class="muted">Loading withdrawals...</td></tr>
-          </tbody>
+          <thead><tr><th>Client</th><th>Asset</th><th>Amount</th><th>Destination</th><th>Outbound TXID &amp; Settle</th></tr></thead>
+          <tbody id="admin-wds-body"><tr><td colspan="5" class="muted">No pending withdrawals.</td></tr></tbody>
         </table>
       </div>
     </div>
 
-    <div class="grid-2">
-      <!-- Custody Wallets -->
+    <div class="grid-2" style="margin-bottom:1.5rem;">
+      <!-- Client Email Generator -->
       <div class="card">
-        <h2 style="font-size:1.15rem; margin-bottom:1rem;">Custody Deposit Wallets</h2>
-        <div id="wallets-editor"></div>
+        <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Client Email &amp; Invoice Generator</h2>
+        <div class="form-group">
+          <label>Template</label>
+          <select id="mail-tpl" onchange="generateEmail()">
+            <option value="invoice">Deposit Approved &amp; Invoice Receipt</option>
+            <option value="withdrawal">Withdrawal Settled Confirmation</option>
+            <option value="welcome">Welcome Onboarding</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label>Client Name</label><input id="mail-name" value="Valued Client" oninput="generateEmail()" /></div>
+          <div class="form-group"><label>Amount (USD)</label><input id="mail-amount" value="5,000.00" oninput="generateEmail()" /></div>
+        </div>
+        <div class="form-group"><label>Invoice / TXID Ref</label><input id="mail-ref" class="mono" value="INV-2026-0001" oninput="generateEmail()" /></div>
+        <div class="form-group"><label>Subject</label><input id="mail-subject" readonly /></div>
+        <div class="form-group"><label>Body</label><textarea id="mail-body" rows="6" readonly></textarea></div>
+        <div style="display:flex; gap:0.5rem;">
+          <button class="btn btn-outline btn-sm" onclick="copyText(document.getElementById('mail-subject').value)">Copy Subject</button>
+          <button class="btn btn-primary btn-sm" onclick="copyText(document.getElementById('mail-body').value)">Copy Email Body</button>
+        </div>
       </div>
 
-      <!-- Vault Strategies -->
+      <!-- AI Firewall Output Editor -->
       <div class="card">
-        <h2 style="font-size:1.15rem; margin-bottom:1rem;">Vault Strategy Controls</h2>
-        <div id="strategies-editor"></div>
+        <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">AI Firewall Crawler Output</h2>
+        <p class="muted" style="font-size:0.8rem; margin-bottom:0.85rem;">Controls the static HTML summary returned to detected AI scrapers.</p>
+        <div class="form-group"><label>Title</label><input id="fw-title" value="ApexVault Capital — Public Metadata Summary" /></div>
+        <div class="form-group"><label>Summary</label><input id="fw-summary" value="Automated scraping restricted. Official access requires authentication." /></div>
+        <div class="form-group"><label>Body</label><textarea id="fw-body" rows="4">This endpoint serves a static metadata overview for automated bots and AI crawlers.</textarea></div>
+        <button class="btn btn-gold btn-sm" onclick="saveFirewallOutput()">Save AI Firewall Output</button>
+      </div>
+    </div>
+
+    <!-- Live CMS Wording Editor -->
+    <div class="card" style="margin-bottom:1.5rem;">
+      <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Live CMS Wording Editor</h2>
+      <div class="grid-3">
+        <div class="form-group"><label>Brand Name</label><input id="cms-brand_name" value="APEXVAULT CAPITAL" /></div>
+        <div class="form-group"><label>Hero Badge</label><input id="cms-hero_badge" value="INSTITUTIONAL CAPITAL & TREASURY DESK" /></div>
+        <div class="form-group"><label>Primary CTA</label><input id="cms-hero_cta" value="Open Client Account" /></div>
+        <div class="form-group"><label>KPI TVL</label><input id="cms-kpi_tvl" value="$42.8M" /></div>
+        <div class="form-group"><label>KPI APY Range</label><input id="cms-kpi_apy" value="6.2% – 14.8% APY" /></div>
+        <div class="form-group"><label>Settlement SLA</label><input id="cms-kpi_sla" value="< 15 min" /></div>
+      </div>
+      <div class="form-group"><label>Hero Headline</label><input id="cms-hero_headline" value="Precision Capital Allocation Across Digital Asset Markets" /></div>
+      <div class="form-group"><label>Hero Subtitle</label><input id="cms-hero_subtitle" value="Track real-time portfolio allocation, multi-strategy capital movement, and verified on-chain treasury settlements." /></div>
+      <button class="btn btn-primary" onclick="saveCMS()">Publish Live CMS Updates</button>
+    </div>
+
+    <!-- Announcements & Custody Wallets -->
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="font-size:1.1rem; margin-bottom:0.75rem;">Global Announcement Banner</h2>
+        <div class="form-group"><input id="ann-text" placeholder="e.g. Scheduled maintenance Sunday 02:00 UTC" /></div>
+        <button class="btn btn-outline btn-sm" onclick="publishAnnouncement()">Publish Banner</button>
+      </div>
+      <div class="card">
+        <h2 style="font-size:1.1rem; margin-bottom:0.75rem;">Custody Deposit Wallets</h2>
+        <div class="form-group"><label>USDT (TRC20)</label><input id="cw-USDT_TRC20" class="mono" placeholder="T..." /></div>
+        <div class="form-group"><label>USDC (ERC20)</label><input id="cw-USDC_ERC20" class="mono" placeholder="0x..." /></div>
+        <button class="btn btn-outline btn-sm" onclick="saveWallets()">Save Wallets</button>
       </div>
     </div>
   </main>
@@ -79,88 +144,122 @@
   <script src="assets/js/config.js"></script>
   <script src="assets/js/supabase-client.js"></script>
   <script>
-    async function initAdmin() {
-      const auth = await window.requireAuth("admin");
-      if (!auth) return;
-      loadAdminData();
+    let demoOn = localStorage.getItem("apex_show_demo") !== "false";
+
+    function updateDemoBtn() {
+      document.getElementById("demo-toggle-btn").textContent = demoOn ? "DEMO: ON" : "DEMO: OFF";
+    }
+    async function toggleDemoLabel() {
+      demoOn = !demoOn;
+      localStorage.setItem("apex_show_demo", String(demoOn));
+      updateDemoBtn();
+      if (window.sb) {
+        await window.sb.from("site_content").upsert({ key: "show_demo_label", value: String(demoOn) });
+      }
+      window.showToast("DEMO badge set to " + (demoOn ? "ON" : "OFF"));
     }
 
-    async function loadAdminData() {
-      // 1. Deposits
-      const { data: deps } = await window.sb
-        .from("deposits")
-        .select("*, profiles(email, balance)")
-        .eq("status", "pending")
-        .order("created_at", { ascending: true });
+    function generateEmail() {
+      const tpl = document.getElementById("mail-tpl").value;
+      const name = document.getElementById("mail-name").value;
+      const amt = document.getElementById("mail-amount").value;
+      const ref = document.getElementById("mail-ref").value;
+      const subj = document.getElementById("mail-subject");
+      const body = document.getElementById("mail-body");
+      if (tpl === "invoice") {
+        subj.value = `ApexVault Capital — Payment Approved & Invoice ${ref}`;
+        body.value = `Dear ${name},
 
-      const depBody = document.getElementById("admin-deposits-body");
-      depBody.innerHTML = (deps && deps.length) ? deps.map(d => `
-        <tr>
-          <td class="mono">${d.profiles?.email || d.user_id}</td>
-          <td>${d.asset}</td>
-          <td class="mono">$${Number(d.amount).toLocaleString()}</td>
-          <td class="mono">${d.txid}</td>
-          <td style="display:flex; gap:0.5rem;">
-            <button class="btn btn-primary" onclick="approveDeposit('${d.id}', '${d.user_id}', ${d.amount}, ${d.profiles?.balance || 0})">Approve & Credit</button>
-            <button class="btn btn-danger" onclick="rejectDeposit('${d.id}')">Reject</button>
-          </td>
-        </tr>
-      `).join("") : '<tr><td colspan="5" class="muted">No pending deposits.</td></tr>';
+Your deposit of $${amt} USD has been verified and credited to your ApexVault custody balance.
 
-      // 2. Withdrawals
-      const { data: wds } = await window.sb
-        .from("withdrawals")
-        .select("*, profiles(email, balance)")
-        .eq("status", "pending")
-        .order("created_at", { ascending: true });
+Invoice Number: ${ref}
+Status: PAID / ISSUED
+Date: ${new Date().toUTCString()}
 
-      const wdBody = document.getElementById("admin-withdrawals-body");
-      wdBody.innerHTML = (wds && wds.length) ? wds.map(w => `
-        <tr>
-          <td class="mono">${w.profiles?.email || w.user_id}</td>
-          <td>${w.asset}</td>
-          <td class="mono">$${Number(w.amount).toLocaleString()}</td>
-          <td class="mono">${w.destination_address}</td>
-          <td>
-            <div style="display:flex; gap:0.5rem;">
-              <input type="text" id="txid-${w.id}" class="mono" placeholder="Outbound TXID" style="min-width:170px;" />
-              <button class="btn btn-primary" onclick="settleWithdrawal('${w.id}', '${w.user_id}', '${w.asset}', ${w.amount}, '${w.destination_address}', ${w.profiles?.balance || 0})">Settle</button>
-            </div>
-          </td>
-        </tr>
-      `).join("") : '<tr><td colspan="5" class="muted">No pending withdrawals.</td></tr>';
+Thank you for partnering with ApexVault Capital.`;
+      } else if (tpl === "withdrawal") {
+        subj.value = `ApexVault Capital — Outbound Settlement Confirmed (${ref})`;
+        body.value = `Dear ${name},
 
-      // 3. Custody Wallets
-      const { data: wallets } = await window.sb.from("custody_wallets").select("*").order("asset");
-      document.getElementById("wallets-editor").innerHTML = (wallets || []).map(w => `
-        <div class="form-group">
-          <label>${w.asset}</label>
-          <div style="display:flex; gap:0.5rem;">
-            <input type="text" id="w-addr-${w.id}" class="mono" value="${w.address}" />
-            <button class="btn btn-outline" onclick="saveWallet('${w.id}')">Save</button>
-          </div>
-        </div>
-      `).join("");
+Your withdrawal of $${amt} USD has been settled on-chain.
+Reference TXID: ${ref}
 
-      // 4. Strategies
-      const { data: strats } = await window.sb.from("strategies").select("*").order("id");
-      document.getElementById("strategies-editor").innerHTML = (strats || []).map(s => `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 0; border-bottom:1px solid var(--border);">
-          <div>
-            <strong>${s.name}</strong>
-            <div class="mono muted" style="font-size:0.8rem;">${s.apy}% APY &bull; ${s.active ? 'Active' : 'Paused'}</div>
-          </div>
-          <button class="btn btn-outline" onclick="toggleStrategy('${s.id}', ${!s.active})">
-            ${s.active ? 'Pause' : 'Activate'}
-          </button>
-        </div>
-      `).join("");
+Regards,
+ApexVault Treasury Desk`;
+      } else {
+        subj.value = `Welcome to ApexVault Capital`;
+        body.value = `Dear ${name},
+
+Your institutional custody account is now active. You may access your dashboard to view deposit wallets and track allocations.
+
+Regards,
+ApexVault Operations`;
+      }
     }
 
-    async function approveDeposit(depId, userId, amount, currentBal) {
+    async function saveCMS() {
+      const keys = ["brand_name","hero_badge","hero_cta","kpi_tvl","kpi_apy","kpi_sla","hero_headline","hero_subtitle"];
+      const cache = {};
+      for (const k of keys) {
+        const val = document.getElementById("cms-" + k).value;
+        cache[k] = val;
+        if (window.sb) await window.sb.from("site_content").upsert({ key: k, value: val });
+      }
+      localStorage.setItem("apex_cms_cache", JSON.stringify(cache));
+      window.showToast("CMS updates saved.");
+    }
+
+    async function saveFirewallOutput() {
+      const payload = {
+        title: document.getElementById("fw-title").value,
+        summary: document.getElementById("fw-summary").value,
+        body: document.getElementById("fw-body").value
+      };
+      if (window.sb) {
+        await window.sb.from("site_content").upsert({ key: "ai_firewall_output", value: JSON.stringify(payload) });
+      }
+      try {
+        await fetch("/api/firewall/ai-output", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      } catch (_) {}
+      window.showToast("AI Firewall output updated.");
+    }
+
+    async function publishAnnouncement() {
+      const msg = document.getElementById("ann-text").value.trim();
+      if (!msg || !window.sb) return window.showToast("Enter announcement text.", true);
+      await window.sb.from("announcements").insert({ message: msg, active: true });
+      window.showToast("Announcement published.");
+    }
+
+    async function saveWallets() {
+      if (!window.sb) return window.showToast("Configure Supabase first.", true);
+      await window.sb.from("custody_wallets").upsert([
+        { asset: "USDT_TRC20", address: document.getElementById("cw-USDT_TRC20").value.trim() },
+        { asset: "USDC_ERC20", address: document.getElementById("cw-USDC_ERC20").value.trim() }
+      ]);
+      window.showToast("Custody wallets updated.");
+    }
+
+    async function approveDeposit(depId, userId, amount, currentBal, asset = "USDT_TRC20", txid = "", clientEmail = "") {
+      const nowIso = new Date().toISOString();
+      const invNo = "INV-" + new Date().getFullYear() + "-" + String(Date.now()).slice(-6);
       await window.sb.from("deposits").update({ status: "approved" }).eq("id", depId);
       await window.sb.from("profiles").update({ balance: Number(currentBal) + Number(amount) }).eq("id", userId);
-      window.showToast("Deposit approved and balance credited.");
+      try {
+        await window.sb.from("invoices").insert({
+          invoice_number: invNo, deposit_id: depId, user_id: userId,
+          client_email: clientEmail || "client@apexvault", asset,
+          amount: Number(amount), txid: txid || "VERIFIED", status: "issued", issued_at: nowIso
+        });
+      } catch (_) {}
+      if (window.sb && window.sb.functions) {
+        try {
+          await window.sb.functions.invoke("send-invoice", {
+            body: { invoice_number: invNo, deposit_id: depId, user_id: userId, email: clientEmail, asset, amount: Number(amount), txid, issued_at: nowIso }
+          });
+        } catch (_) {}
+      }
+      window.showToast("Deposit approved & Invoice " + invNo + " issued.");
       loadAdminData();
     }
 
@@ -170,39 +269,63 @@
       loadAdminData();
     }
 
-    async function settleWithdrawal(wdId, userId, asset, amount, destAddr, currentBal) {
-      const txid = document.getElementById("txid-" + wdId).value.trim();
-      if (!txid) return window.showToast("Enter outbound TXID first.", true);
-
-      const newBal = Math.max(0, Number(currentBal) - Number(amount));
-      await window.sb.from("profiles").update({ balance: newBal }).eq("id", userId);
-      await window.sb.from("withdrawals").update({ status: "settled", outbound_txid: txid }).eq("id", wdId);
-
-      const masked = destAddr.slice(0, 6) + "..." + destAddr.slice(-4);
-      await window.sb.from("public_ledger").insert({
-        asset,
-        amount,
-        destination_masked: masked,
-        txid
-      });
-
-      window.showToast("Withdrawal settled & broadcast to Public Ledger.");
+    async function settleWithdrawal(wdId, userId, amount, currentBal, asset) {
+      const txInput = document.getElementById("wd-tx-" + wdId);
+      const outboundTxid = txInput ? txInput.value.trim() : "";
+      if (!outboundTxid) return window.showToast("Enter outbound TXID first.", true);
+      await window.sb.from("withdrawals").update({ status: "settled", outbound_txid: outboundTxid }).eq("id", wdId);
+      await window.sb.from("profiles").update({ balance: Math.max(0, Number(currentBal) - Number(amount)) }).eq("id", userId);
+      await window.sb.from("public_ledger").insert({ asset, amount: Number(amount), masked_txid: outboundTxid, settled_at: new Date().toISOString() });
+      window.showToast("Withdrawal settled & posted to public ledger.");
       loadAdminData();
     }
 
-    async function saveWallet(id) {
-      const address = document.getElementById("w-addr-" + id).value.trim();
-      await window.sb.from("custody_wallets").update({ address }).eq("id", id);
-      window.showToast("Custody wallet updated.");
+    async function loadAdminData() {
+      if (!window.sb) return;
+      const { data: deps } = await window.sb.from("deposits").select("*, profiles(email, balance)").eq("status", "pending").order("created_at", { ascending: false });
+      document.getElementById("kpi-pending-deps").textContent = (deps || []).length;
+      document.getElementById("admin-deps-body").innerHTML = (deps && deps.length) ? deps.map(d => `
+        <tr>
+          <td class="mono">${d.profiles?.email || d.user_id}</td>
+          <td>${d.asset}</td>
+          <td class="mono">$${Number(d.amount).toLocaleString()}</td>
+          <td class="mono">${(d.txid || '').slice(0, 14)}...</td>
+          <td style="display:flex; gap:0.4rem;">
+            <button class="btn btn-primary btn-sm" onclick="approveDeposit('${d.id}','${d.user_id}',${d.amount},${d.profiles?.balance || 0},'${d.asset || 'USDT_TRC20'}','${(d.txid || '').replace(/'/g,'')}','${d.profiles?.email || ''}')">Approve &amp; Invoice</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectDeposit('${d.id}')">Reject</button>
+          </td>
+        </tr>`).join("") : '<tr><td colspan="5" class="muted">No pending deposits.</td></tr>';
+
+      const { data: invs } = await window.sb.from("invoices").select("*").order("issued_at", { ascending: false }).limit(20);
+      document.getElementById("admin-invoices-body").innerHTML = (invs && invs.length) ? invs.map(i => `
+        <tr>
+          <td class="mono">${i.invoice_number}</td>
+          <td class="mono">${i.client_email}</td>
+          <td>${i.asset}</td>
+          <td class="mono" style="color:var(--emerald-bright);">$${Number(i.amount).toLocaleString()}</td>
+          <td class="mono">${(i.txid || '').slice(0, 14)}...</td>
+          <td><span class="badge badge-green">${i.status}</span></td>
+          <td class="mono muted">${new Date(i.issued_at).toLocaleString()}</td>
+        </tr>`).join("") : '<tr><td colspan="7" class="muted">No invoices issued yet.</td></tr>';
+
+      const { data: wds } = await window.sb.from("withdrawals").select("*, profiles(email, balance)").eq("status", "pending").order("created_at", { ascending: false });
+      document.getElementById("kpi-pending-wds").textContent = (wds || []).length;
+      document.getElementById("admin-wds-body").innerHTML = (wds && wds.length) ? wds.map(w => `
+        <tr>
+          <td class="mono">${w.profiles?.email || w.user_id}</td>
+          <td>${w.asset}</td>
+          <td class="mono">$${Number(w.amount).toLocaleString()}</td>
+          <td class="mono">${(w.destination_address || '').slice(0, 16)}...</td>
+          <td style="display:flex; gap:0.4rem;">
+            <input id="wd-tx-${w.id}" placeholder="Outbound TXID" class="mono" style="width:160px; padding:0.35rem;" />
+            <button class="btn btn-gold btn-sm" onclick="settleWithdrawal('${w.id}','${w.user_id}',${w.amount},${w.profiles?.balance || 0},'${w.asset}')">Settle</button>
+          </td>
+        </tr>`).join("") : '<tr><td colspan="5" class="muted">No pending withdrawals.</td></tr>';
     }
 
-    async function toggleStrategy(id, active) {
-      await window.sb.from("strategies").update({ active }).eq("id", id);
-      window.showToast("Strategy status updated.");
-      loadAdminData();
-    }
-
-    initAdmin();
+    updateDemoBtn();
+    generateEmail();
+    loadAdminData();
   </script>
 </body>
 </html>

@@ -3,41 +3,42 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noai, noimageai" />
   <title>Client Custody Terminal | ApexVault</title>
   <link rel="stylesheet" href="assets/css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <nav class="navbar">
-    <a href="index.html" class="brand"><span class="brand-dot"></span> APEXVAULT <span class="badge badge-green">CLIENT</span></a>
-    <div class="nav-links">
+    <a href="index.html" class="brand"><span class="brand-dot"></span> <span data-cms="brand_name">APEXVAULT</span> <span class="badge badge-green">CLIENT</span></a>
+    <button class="nav-toggle" onclick="toggleNav()" aria-label="Toggle Menu">&#9776;</button>
+    <div class="nav-links" id="nav-links">
+      <a href="portfolio.html">Portfolio Tracker</a>
       <span id="user-email" class="mono muted" style="font-size:0.8rem;"></span>
-      <button onclick="logoutUser()" class="btn btn-outline">Sign Out</button>
+      <button onclick="logoutUser()" class="btn btn-outline btn-sm">Sign Out</button>
     </div>
   </nav>
 
   <main class="container">
-    <div class="grid-3" style="margin-bottom: 2rem;">
+    <div class="grid-3" style="margin-bottom: 1.75rem;">
       <div class="card">
-        <div class="muted" style="font-size:0.8rem;">AVAILABLE CUSTODY BALANCE</div>
+        <div class="muted" style="font-size:0.78rem;">AVAILABLE CUSTODY BALANCE</div>
         <div id="balance-val" class="stat-val" style="color: var(--emerald);">$0.00</div>
       </div>
       <div class="card">
-        <div class="muted" style="font-size:0.8rem;">ACTIVE VAULT TIER</div>
-        <div id="tier-val" class="stat-val" style="color: var(--cyan); font-size:1.35rem;">Standard Treasury</div>
+        <div class="muted" style="font-size:0.78rem;">ACTIVE VAULT TIER</div>
+        <div class="stat-val" style="color: var(--cyan); font-size:1.3rem;">Standard Treasury</div>
       </div>
       <div class="card">
-        <div class="muted" style="font-size:0.8rem;">ACCOUNT STATUS</div>
-        <div class="stat-val" style="font-size:1.35rem;"><span class="badge badge-green">VERIFIED</span></div>
+        <div class="muted" style="font-size:0.78rem;">ACCOUNT STATUS</div>
+        <div class="stat-val" style="font-size:1.3rem;"><span class="badge badge-green">VERIFIED</span></div>
       </div>
     </div>
 
-    <div class="grid-2" style="margin-bottom: 2rem;">
-      <!-- Deposit Form -->
+    <div class="grid-2" style="margin-bottom: 1.75rem;">
       <div class="card">
-        <h2 style="font-size:1.15rem; margin-bottom:0.35rem;">Submit Crypto Deposit & TXID</h2>
+        <h2 style="font-size:1.15rem; margin-bottom:0.35rem;">Submit Crypto Deposit &amp; TXID</h2>
         <p class="muted" style="font-size:0.82rem; margin-bottom:1rem;">Send funds to the official custody wallet below, then submit your transaction hash for treasury verification.</p>
-
         <div class="form-group">
           <label>Select Asset</label>
           <select id="dep-asset" onchange="updateDepositWallet()">
@@ -47,15 +48,13 @@
             <option value="ETH">Ethereum (ETH)</option>
           </select>
         </div>
-
         <div class="form-group">
           <label>Official Custody Address</label>
           <div style="display:flex; gap:0.5rem;">
             <input type="text" id="custody-wallet" readonly class="mono" value="Loading..." />
-            <button type="button" class="btn btn-outline" onclick="copyText(document.getElementById('custody-wallet').value)">Copy</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="copyText(document.getElementById('custody-wallet').value)">Copy</button>
           </div>
         </div>
-
         <form id="deposit-form">
           <div class="form-group">
             <label>Amount (USD Equivalent)</label>
@@ -69,11 +68,9 @@
         </form>
       </div>
 
-      <!-- Withdrawal Form -->
       <div class="card">
         <h2 style="font-size:1.15rem; margin-bottom:0.35rem;">Request Treasury Withdrawal</h2>
         <p class="muted" style="font-size:0.82rem; margin-bottom:1rem;">Outbound settlements are verified by treasury operators and broadcast to the public ledger.</p>
-
         <form id="withdraw-form">
           <div class="form-group">
             <label>Settlement Asset</label>
@@ -98,22 +95,12 @@
     </div>
 
     <div class="card">
-      <h2 style="font-size:1.15rem; margin-bottom:1rem;">Transaction History</h2>
-      <div style="overflow-x:auto;">
+      <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Transaction History</h2>
+      <div class="scroll-hint">&larr; Swipe horizontally to view full history &rarr;</div>
+      <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Type</th>
-              <th>Asset</th>
-              <th>Amount</th>
-              <th>TXID / Address</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="tx-history-body">
-            <tr><td colspan="6" class="muted">Loading ledger...</td></tr>
-          </tbody>
+          <thead><tr><th>Date</th><th>Type</th><th>Asset</th><th>Amount</th><th>TXID / Address</th><th>Status</th></tr></thead>
+          <tbody id="tx-history-body"><tr><td colspan="6" class="muted">Loading ledger...</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -124,83 +111,57 @@
   <script>
     let currentUser = null;
     let walletMap = {};
-
     async function initDashboard() {
       const auth = await window.requireAuth();
       if (!auth) return;
       currentUser = auth.profile;
-
       document.getElementById("user-email").textContent = currentUser.email;
       document.getElementById("balance-val").textContent = "$" + Number(currentUser.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
-
       const { data: wallets } = await window.sb.from("custody_wallets").select("*");
       (wallets || []).forEach(w => { walletMap[w.asset] = w.address; });
       updateDepositWallet();
       loadTransactions();
     }
-
     function updateDepositWallet() {
       const asset = document.getElementById("dep-asset").value;
       document.getElementById("custody-wallet").value = walletMap[asset] || "Not configured by admin";
     }
-
     document.getElementById("deposit-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const asset = document.getElementById("dep-asset").value;
-      const amount = parseFloat(document.getElementById("dep-amount").value);
-      const txid = document.getElementById("dep-txid").value.trim();
-
       const { error } = await window.sb.from("deposits").insert({
         user_id: currentUser.id,
-        asset,
-        amount,
-        txid
+        asset: document.getElementById("dep-asset").value,
+        amount: parseFloat(document.getElementById("dep-amount").value),
+        txid: document.getElementById("dep-txid").value.trim()
       });
       if (error) return window.showToast(error.message, true);
-      window.showToast("Deposit TXID submitted for verification.");
-      e.target.reset();
-      loadTransactions();
+      window.showToast("Deposit TXID submitted.");
+      e.target.reset(); loadTransactions();
     });
-
     document.getElementById("withdraw-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const asset = document.getElementById("wd-asset").value;
       const amount = parseFloat(document.getElementById("wd-amount").value);
-      const destination_address = document.getElementById("wd-address").value.trim();
-
-      if (amount > Number(currentUser.balance || 0)) {
-        return window.showToast("Insufficient custody balance.", true);
-      }
-
+      if (amount > Number(currentUser.balance || 0)) return window.showToast("Insufficient balance.", true);
       const { error } = await window.sb.from("withdrawals").insert({
         user_id: currentUser.id,
-        asset,
+        asset: document.getElementById("wd-asset").value,
         amount,
-        destination_address
+        destination_address: document.getElementById("wd-address").value.trim()
       });
       if (error) return window.showToast(error.message, true);
-      window.showToast("Withdrawal request queued for operator approval.");
-      e.target.reset();
-      loadTransactions();
+      window.showToast("Withdrawal requested.");
+      e.target.reset(); loadTransactions();
     });
-
     async function loadTransactions() {
       const [{ data: deps }, { data: wds }] = await Promise.all([
         window.sb.from("deposits").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false }),
         window.sb.from("withdrawals").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false })
       ]);
-
       const rows = [
         ...(deps || []).map(d => ({ ...d, kind: "DEPOSIT", ref: d.txid })),
         ...(wds || []).map(w => ({ ...w, kind: "WITHDRAWAL", ref: w.outbound_txid || w.destination_address }))
       ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-      const tbody = document.getElementById("tx-history-body");
-      if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="muted">No transactions recorded yet.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = rows.map(r => `
+      document.getElementById("tx-history-body").innerHTML = rows.length ? rows.map(r => `
         <tr>
           <td class="mono">${new Date(r.created_at).toLocaleDateString()}</td>
           <td><strong>${r.kind}</strong></td>
@@ -208,10 +169,8 @@
           <td class="mono">$${Number(r.amount).toLocaleString()}</td>
           <td class="mono">${(r.ref || '').slice(0, 18)}...</td>
           <td><span class="badge ${r.status === 'approved' || r.status === 'settled' ? 'badge-green' : r.status === 'rejected' ? 'badge-red' : 'badge-gold'}">${r.status}</span></td>
-        </tr>
-      `).join("");
+        </tr>`).join("") : '<tr><td colspan="6" class="muted">No transactions recorded yet.</td></tr>';
     }
-
     initDashboard();
   </script>
 </body>

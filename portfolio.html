@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noai, noimageai" />
+  <title>On-Chain Portfolio Tracker | ApexVault</title>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand"><span class="brand-dot"></span> <span data-cms="brand_name">APEXVAULT</span></a>
+    <button class="nav-toggle" onclick="toggleNav()" aria-label="Toggle Menu">&#9776;</button>
+    <div class="nav-links" id="nav-links">
+      <a href="index.html">Overview</a>
+      <a href="custody.html">Custody &amp; Yield</a>
+      <a href="portfolio.html" class="active">Portfolio Tracker</a>
+      <a href="security.html">Security</a>
+      <a href="auth.html" class="btn btn-outline">Client Portal</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <span class="badge badge-cyan">MULTI-CHAIN WATCHLIST &bull; READ-ONLY</span>
+    <h1 style="font-size: 2rem; margin: 0.65rem 0 0.4rem;">On-Chain Portfolio &amp; Wallet Tracker</h1>
+    <p class="muted" style="margin-bottom: 1.75rem;">Track public wallet addresses across Ethereum, Bitcoin, Base, Arbitrum, Optimism, and Polygon with direct block-explorer verification.</p>
+
+    <div class="card" style="margin-bottom: 1.75rem;">
+      <h2 style="font-size: 1.1rem; margin-bottom: 1rem;">Add Wallet to Watchlist</h2>
+      <form id="wallet-form" class="grid-3" style="align-items: end;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Label / Entity</label>
+          <input type="text" id="wl-label" required placeholder="Treasury Cold #1" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Network</label>
+          <select id="wl-chain">
+            <option value="Ethereum">Ethereum (ETH)</option>
+            <option value="Bitcoin">Bitcoin (BTC)</option>
+            <option value="Base">Base</option>
+            <option value="Arbitrum">Arbitrum</option>
+            <option value="Optimism">Optimism</option>
+            <option value="Polygon">Polygon</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Public Wallet Address</label>
+          <input type="text" id="wl-address" class="mono" required placeholder="0x... or bc1q..." />
+        </div>
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">Add to Watchlist</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+        <h2 style="font-size:1.15rem;">Tracked Addresses</h2>
+        <span class="badge badge-green" id="wl-count">0 Wallets</span>
+      </div>
+      <div class="scroll-hint">&larr; Swipe horizontally to view full watchlist &rarr;</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Label</th><th>Network</th><th>Address</th><th>Explorer</th><th>Action</th></tr></thead>
+          <tbody id="watchlist-body"><tr><td colspan="5" class="muted">Loading watchlist...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer" data-cms="footer_text">ApexVault Institutional Custody</footer>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/supabase-client.js"></script>
+  <script>
+    const EXPLORERS = {
+      Ethereum: "https://etherscan.io/address/",
+      Bitcoin: "https://mempool.space/address/",
+      Base: "https://basescan.org/address/",
+      Arbitrum: "https://arbiscan.io/address/",
+      Optimism: "https://optimistic.etherscan.io/address/",
+      Polygon: "https://polygonscan.com/address/"
+    };
+    const DEFAULT_WATCHLIST = [
+      { id: "default-1", label: "Ethereum Beacon Deposit", chain: "Ethereum", address: "0x00000000219ab540356cBB839Cbe05303d7705Fa" },
+      { id: "default-2", label: "Binance Cold Vault", chain: "Bitcoin", address: "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo" },
+      { id: "default-3", label: "Vitalik Public", chain: "Ethereum", address: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" }
+    ];
+    function getLocalList() {
+      try { const raw = localStorage.getItem("apex_watchlist"); return raw ? JSON.parse(raw) : DEFAULT_WATCHLIST; } catch (_) { return DEFAULT_WATCHLIST; }
+    }
+    function saveLocalList(list) { localStorage.setItem("apex_watchlist", JSON.stringify(list)); }
+
+    async function renderWatchlist() {
+      let items = getLocalList();
+      if (window.sb) {
+        try {
+          const { data } = await window.sb.from("tracked_wallets").select("*").order("created_at", { ascending: false });
+          if (data && data.length > 0) items = data;
+        } catch (_) {}
+      }
+      document.getElementById("wl-count").textContent = items.length + " Wallets";
+      const tbody = document.getElementById("watchlist-body");
+      tbody.innerHTML = items.length ? items.map(w => {
+        const exp = (EXPLORERS[w.chain] || EXPLORERS.Ethereum) + w.address;
+        const short = w.address.length > 18 ? w.address.slice(0, 10) + "..." + w.address.slice(-6) : w.address;
+        return `<tr>
+          <td><strong>${w.label}</strong></td>
+          <td><span class="badge badge-cyan">${w.chain}</span></td>
+          <td class="mono"><a href="#" onclick="copyText('${w.address}'); return false;">${short}</a></td>
+          <td><a href="${exp}" target="_blank" rel="noopener" style="color:var(--emerald);">Open Explorer &nearr;</a></td>
+          <td><button class="btn btn-danger btn-sm" onclick="removeWallet('${w.id}')">Remove</button></td>
+        </tr>`;
+      }).join("") : '<tr><td colspan="5" class="muted">No wallets tracked yet.</td></tr>';
+    }
+
+    document.getElementById("wallet-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const label = document.getElementById("wl-label").value.trim();
+      const chain = document.getElementById("wl-chain").value;
+      const address = document.getElementById("wl-address").value.trim();
+      let savedRemote = false;
+      if (window.sb) {
+        const { data: { session } } = await window.sb.auth.getSession();
+        if (session) {
+          const { error } = await window.sb.from("tracked_wallets").insert({ user_id: session.user.id, label, chain, address });
+          if (!error) savedRemote = true;
+        }
+      }
+      if (!savedRemote) {
+        const list = getLocalList();
+        list.unshift({ id: "loc-" + Date.now(), label, chain, address });
+        saveLocalList(list);
+      }
+      window.showToast("Wallet added.");
+      e.target.reset();
+      renderWatchlist();
+    });
+
+    async function removeWallet(id) {
+      if (String(id).startsWith("loc-") || String(id).startsWith("default-")) {
+        saveLocalList(getLocalList().filter(w => w.id !== id));
+      } else if (window.sb) {
+        await window.sb.from("tracked_wallets").delete().eq("id", id);
+      }
+      window.showToast("Wallet removed.");
+      renderWatchlist();
+    }
+    renderWatchlist();
+  </script>
+</body>
+</html>
