@@ -1,88 +1,157 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="robots" content="noai, noimageai" />
-  <title>Institutional Access | ApexVault</title>
-  <link rel="stylesheet" href="assets/css/styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Client Onboarding — ApexVault Capital</title><link rel="stylesheet" href="assets/css/styles.css" /></head>
 <body>
-  <nav class="navbar">
-    <a href="index.html" class="brand"><span class="brand-dot"></span> <span data-cms="brand_name">APEXVAULT</span></a>
-    <a href="index.html" class="btn btn-outline btn-sm">Back to Site</a>
-  </nav>
+  <header class="site-header"><div class="container header-inner"><a class="brand" href="index.html"><span class="brand-dot"></span>APEXVAULT</a><a href="index.html" class="btn btn-sm">Back to Site</a></div></header>
+  <main class="container section" style="max-width:480px;padding-top:32px">
+    <div id="step-privacy" class="card" style="display:none">
+      <span class="badge badge-gold">Step 1 of 3 &bull; Compliance</span>
+      <h2 style="margin:12px 0 8px">Privacy and Terms</h2>
+      <p class="muted" style="font-size:0.88rem">Review our custody disclosures and data protection terms before opening an account.</p>
+      <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:0.88rem">
+        <input id="agree-terms" type="checkbox" checked style="margin-top:3px" />
+        <span>By creating an account, I agree to ApexVault Capital's <a href="security.html">Privacy Notice &amp; Terms</a>.</span>
+      </label>
+      <button type="button" class="btn btn-gold btn-block" onclick="acceptPrivacy()">Continue</button>
+    </div>
 
-  <main class="container" style="max-width: 460px; padding-top: 2.5rem;">
-    <div class="card">
-      <div style="display:flex; gap:0.5rem; margin-bottom:1.5rem;">
-        <button id="tab-login" class="btn btn-primary" style="flex:1;" onclick="setMode('login')">Sign In</button>
-        <button id="tab-signup" class="btn btn-outline" style="flex:1;" onclick="setMode('signup')">Register</button>
+    <div id="step-auth" class="card">
+      <div class="tabs">
+        <button id="tab-signin" class="tab-btn active" type="button" onclick="setMode('signin')">Log In</button>
+        <button id="tab-register" class="tab-btn" type="button" onclick="setMode('register')">Sign Up</button>
       </div>
       <form id="auth-form">
-        <div class="form-group" id="name-group" style="display:none;">
-          <label>Full Legal / Entity Name</label>
-          <input type="text" id="full-name" placeholder="Apex Capital Partners" />
-        </div>
-        <div class="form-group">
-          <label>Institutional Email</label>
-          <input type="email" id="email" required placeholder="desk@institution.com" />
-        </div>
-        <div class="form-group" id="password-group">
-          <label>Password</label>
-          <input type="password" id="password" required placeholder="••••••••••••" />
-        </div>
-        <button type="submit" id="submit-btn" class="btn btn-primary" style="width:100%; margin-top:0.5rem;">Authenticate Session</button>
+        <div class="field" id="name-field" style="display:none"><label for="full-name">Full Legal / Entity Name</label><input id="full-name" class="input" placeholder="Apex Holdings Ltd" /></div>
+        <div class="field"><label for="email">Email / Institutional Address</label><input id="email" type="email" class="input" required placeholder="you@domain.com" /></div>
+        <div class="field"><label for="password">Password</label><input id="password" type="password" class="input" required minlength="6" placeholder="••••••••" /></div>
+        <button id="submit-btn" type="submit" class="btn btn-gold btn-block">Log In</button>
       </form>
-      <div style="text-align:center; margin-top:1rem;">
-        <a href="#" id="forgot-link" onclick="setMode('reset'); return false;" style="font-size:0.82rem; color:var(--cyan);">Forgot password? Reset via email</a>
+
+      <div class="divider">or</div>
+      <button type="button" class="social-btn" onclick="oauthLogin('google')"><strong style="color:#f0b90b">G</strong> Continue with Google</button>
+      <button type="button" class="social-btn" onclick="oauthLogin('apple')">&#63743; Continue with Apple</button>
+      <button type="button" class="social-btn" onclick="passkeyHint()">&#128273; Continue with Passkey</button>
+      <button type="button" class="social-btn" onclick="telegramHint()">&#9992; Continue with Telegram</button>
+
+      <p style="text-align:center;margin:14px 0 0;font-size:0.86rem"><a href="#" id="reset-link" style="color:var(--gold)">Forgot password? Reset via email</a></p>
+      <p id="auth-msg" class="muted" style="text-align:center;font-size:0.82rem;margin-top:10px"></p>
+    </div>
+
+    <div id="step-welcome" class="card" style="display:none;text-align:center">
+      <div style="width:64px;height:64px;border-radius:999px;background:var(--emerald);color:#03150e;font-size:2rem;display:inline-flex;align-items:center;justify-content:center;margin:6px auto 12px">&#10003;</div>
+      <h2 style="margin:0 0 6px">Welcome aboard!</h2>
+      <p class="muted" style="font-size:0.88rem">Do you have an inviter? (Optional)</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">
+        <button type="button" id="inv-yes" class="btn" onclick="selectInviter(true)">Yes</button>
+        <button type="button" id="inv-no" class="btn btn-primary" onclick="selectInviter(false)">No</button>
       </div>
+      <div id="inv-code-wrap" class="field" style="display:none">
+        <label for="inviter-code">Inviter / Referral Code</label>
+        <input id="inviter-code" class="input mono" placeholder="APEX-INVITE-01" />
+      </div>
+      <button type="button" class="btn btn-gold btn-block" onclick="finishOnboarding()">Next</button>
     </div>
   </main>
-
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/supabase-client.js"></script>
+  <div id="cookie-banner" class="cookie-banner">
+  <div style="font-weight:700;margin-bottom:4px">Privacy &amp; Strictly Necessary Cookies</div>
+  <p class="muted" style="margin:0;font-size:0.84rem">We use strictly necessary storage to keep sessions and security telemetry reliable, plus optional preferences.</p>
+  <div class="cookie-actions">
+    <button type="button" class="btn btn-gold btn-block" onclick="setCookieConsent('accepted')">Accept Cookies &amp; Continue</button>
+    <button type="button" class="btn btn-block" onclick="setCookieConsent('essential_only')">Reject Additional Cookies</button>
+    <a href="settings.html" class="btn btn-sm" style="align-self:center;border:none;background:none">Manage Cookies</a>
+  </div>
+</div>
+<button id="support-fab" class="support-fab" aria-label="24/7 Concierge Support" title="24/7 Support">&#127911;</button>
+<div id="support-modal" class="support-modal">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <strong style="font-size:0.92rem">24/7 Concierge Desk</strong>
+    <span class="badge">Online</span>
+  </div>
+  <p class="muted" style="font-size:0.82rem;margin:0 0 10px">Custody, onboarding, or referral/inviter assistance.</p>
+  <a href="auth.html?mode=register" class="btn btn-sm btn-primary btn-block" style="margin-bottom:6px">Start Onboarding</a>
+  <a href="security.html#faq" class="btn btn-sm btn-block">Browse FAQs</a>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script src="assets/js/app.js"></script>
   <script>
-    let mode = "login";
-    function setMode(m) {
-      mode = m;
-      document.getElementById("name-group").style.display = m === "signup" ? "block" : "none";
-      document.getElementById("password-group").style.display = m === "reset" ? "none" : "block";
-      document.getElementById("password").required = m !== "reset";
-      document.getElementById("tab-login").className = m === "login" ? "btn btn-primary" : "btn btn-outline";
-      document.getElementById("tab-signup").className = m === "signup" ? "btn btn-primary" : "btn btn-outline";
-      document.getElementById("submit-btn").textContent =
-        m === "login" ? "Authenticate Session" : m === "signup" ? "Create Custody Account" : "Send Password Reset Email";
-      document.getElementById("forgot-link").style.display = m === "reset" ? "none" : "inline";
+    const params = new URLSearchParams(window.location.search);
+    let mode = params.get("mode") === "register" ? "register" : "signin";
+    let hasInviter = false;
+    let pendingUserId = null;
+
+    if (mode === "register" && !localStorage.getItem("apex_terms_accepted")) {
+      document.getElementById("step-privacy").style.display = "";
+      document.getElementById("step-auth").style.display = "none";
     }
+    function acceptPrivacy() {
+      if (!document.getElementById("agree-terms").checked) { window.showToast("Please accept Privacy & Terms.", true); return; }
+      localStorage.setItem("apex_terms_accepted", "1");
+      document.getElementById("step-privacy").style.display = "none";
+      document.getElementById("step-auth").style.display = "";
+    }
+    function setMode(next) {
+      mode = next;
+      document.getElementById("tab-signin").classList.toggle("active", mode === "signin");
+      document.getElementById("tab-register").classList.toggle("active", mode === "register");
+      document.getElementById("name-field").style.display = mode === "register" ? "" : "none";
+      document.getElementById("submit-btn").textContent = mode === "register" ? "Create Custody Account" : "Log In";
+    }
+    setMode(mode);
+
+    async function oauthLogin(provider) {
+      if (!window.ApexDB.client) return;
+      const { error } = await window.ApexDB.client.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + "/dashboard.html" } });
+      if (error) window.showToast(error.message, true);
+    }
+    function passkeyHint() { window.showToast("Passkey sign-in requires WebAuthn enabled on your Supabase project."); }
+    function telegramHint() { window.showToast("Telegram SSO can be connected via Supabase custom OIDC / Edge Function."); }
+
+    function selectInviter(yes) {
+      hasInviter = yes;
+      document.getElementById("inv-yes").classList.toggle("btn-primary", yes);
+      document.getElementById("inv-no").classList.toggle("btn-primary", !yes);
+      document.getElementById("inv-code-wrap").style.display = yes ? "" : "none";
+    }
+    async function finishOnboarding() {
+      const code = document.getElementById("inviter-code").value.trim();
+      if (hasInviter && code && window.ApexDB.client && pendingUserId) {
+        await window.ApexDB.client.from("profiles").update({ inviter_code: code }).eq("id", pendingUserId);
+      }
+      await window.ApexDB.trackEvent("onboarding.completed", "/auth.html", { has_inviter: hasInviter });
+      window.location.href = "dashboard.html";
+    }
+
     document.getElementById("auth-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!window.sb) return window.showToast("Configure assets/js/config.js first", true);
+      if (!window.ApexDB.client) { window.showToast("Supabase not initialized.", true); return; }
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
       const fullName = document.getElementById("full-name").value.trim();
-      if (mode === "reset") {
-        const { error } = await window.sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/auth.html" });
-        if (error) return window.showToast(error.message, true);
-        window.showToast("Password reset link sent to " + email);
-        setMode("login"); return;
-      }
-      if (mode === "signup") {
-        const { data, error } = await window.sb.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
-        if (error) return window.showToast(error.message, true);
-        window.showToast("Account created!");
-        setTimeout(() => redirectByRole(data.user.id), 700);
+      const msg = document.getElementById("auth-msg");
+      msg.textContent = "Processing...";
+
+      if (mode === "register") {
+        const { data, error } = await window.ApexDB.client.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
+        if (error) { msg.textContent = error.message; window.showToast(error.message, true); return; }
+        pendingUserId = data.user ? data.user.id : null;
+        document.getElementById("step-auth").style.display = "none";
+        document.getElementById("step-welcome").style.display = "";
       } else {
-        const { data, error } = await window.sb.auth.signInWithPassword({ email, password });
-        if (error) return window.showToast(error.message, true);
-        redirectByRole(data.user.id);
+        const { error } = await window.ApexDB.client.auth.signInWithPassword({ email, password });
+        if (error) { msg.textContent = error.message; window.showToast(error.message, true); }
+        else { await window.ApexDB.trackEvent("auth.signed_in", "/auth.html"); window.location.href = "dashboard.html"; }
       }
     });
-    async function redirectByRole(userId) {
-      const { data: profile } = await window.sb.from("profiles").select("role").eq("id", userId).single();
-      window.location.href = (profile && profile.role === "admin") ? "admin.html" : "dashboard.html";
-    }
+
+    document.getElementById("reset-link").addEventListener("click", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      if (!email) { window.showToast("Enter your email first.", true); return; }
+      const { error } = await window.ApexDB.client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/settings.html" });
+      if (error) window.showToast(error.message, true); else window.showToast("Reset link sent to " + email);
+    });
   </script>
 </body>
 </html>

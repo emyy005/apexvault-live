@@ -1,246 +1,215 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="robots" content="noai, noimageai" />
-  <title>ApexVault Capital | Digital Asset Management & Custody</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ApexVault Capital — Institutional Custody &amp; Treasury Desk</title>
   <link rel="stylesheet" href="assets/css/styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 </head>
 <body>
-  <div id="announcement-bar"></div>
-  <nav class="navbar">
-    <a href="index.html" class="brand"><span class="brand-dot"></span> <span data-cms="brand_name">APEXVAULT CAPITAL</span></a>
-    <button class="nav-toggle" onclick="toggleNav()" aria-label="Toggle Menu">&#9776;</button>
-    <div class="nav-links" id="nav-links">
+  <header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html"><span class="brand-dot"></span>APEXVAULT CAPITAL</a>
+    <nav class="nav-links">
       <a href="index.html" class="active">Overview</a>
-      <a href="custody.html">Custody &amp; Yield</a>
-      <a href="portfolio.html">Portfolio Tracker</a>
+      <a href="strategies.html">Strategies</a>
+      <a href="tracker.html">Tracker</a>
       <a href="security.html">Security</a>
-      <a href="auth.html" class="btn btn-primary btn-sm">Client Portal</a>
+      <a href="settings.html" data-user-only style="display:none">Settings</a>
+      <a href="admin.html" data-admin-only style="display:none">Admin</a>
+      <a href="auth.html" class="btn btn-sm btn-primary" data-auth-link>Sign In</a>
+    </nav>
+    <button id="menu-btn" class="menu-btn" aria-label="Open Navigation">&#9776;</button>
+  </div>
+</header>
+<div id="drawer-backdrop" class="drawer-backdrop"></div>
+<aside id="apex-drawer" class="drawer" aria-label="Site Navigation">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <strong style="letter-spacing:0.06em">APEXVAULT MENU</strong>
+    <button id="drawer-close" class="btn btn-sm">&#10005;</button>
+  </div>
+  <div class="drawer-auth">
+    <a href="auth.html?mode=signin" class="btn btn-sm">Log In</a>
+    <a href="auth.html?mode=register" class="btn btn-sm btn-gold">Sign Up</a>
+  </div>
+  <input id="drawer-search" class="input drawer-search" placeholder="Search Vault, Strategy, Tracker..." />
+  <a class="drawer-item" data-nav-item href="index.html"><span>Overview &amp; TVL</span><span>&rsaquo;</span></a>
+  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-vault"><span>Vault &amp; Custody</span><span>&#9662;</span></button>
+  <div id="sub-vault" class="drawer-sub">
+    <a href="strategies.html">Institutional Strategies</a>
+    <a href="tracker.html">On-Chain Wallet Tracker</a>
+    <a href="dashboard.html">Client Dashboard</a>
+  </div>
+  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-sec"><span>Security &amp; Controls</span><span>&#9662;</span></button>
+  <div id="sub-sec" class="drawer-sub">
+    <a href="security.html">MPC &amp; RLS Controls</a>
+    <a href="settings.html">Account &amp; Inviter Settings</a>
+    <a href="admin.html" data-admin-only style="display:none">Admin Control Plane</a>
+  </div>
+  <div class="drawer-row-between">
+    <span>Theme</span>
+    <div class="theme-pill">
+      <button type="button" data-theme-btn="light" onclick="setApexTheme('light')">&#9728;</button>
+      <button type="button" data-theme-btn="dark" class="active" onclick="setApexTheme('dark')">&#9790;</button>
     </div>
-  </nav>
-
+  </div>
+  <div class="drawer-row-between">
+    <span>Currency</span>
+    <select style="width:auto;padding:5px 10px;font-size:0.82rem" onchange="setApexCurrency(this.value)">
+      <option value="USD">USD</option>
+      <option value="NGN">NGN</option>
+      <option value="EUR">EUR</option>
+    </select>
+  </div>
+  <a class="drawer-item" data-nav-item href="security.html#support"><span>24/7 Concierge Support</span><span>&rsaquo;</span></a>
+</aside>
   <main class="container">
+    <div class="region-bar">
+      <span>Suggested region: <strong style="color:var(--gold)">Nigeria (NG)</strong> &bull; Display: <strong data-currency-label>USD</strong></span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-sm btn-gold" onclick="setApexCurrency('NGN');showToast('Region set to Nigeria (NGN)')">Continue</button>
+        <button class="btn btn-sm" onclick="this.parentElement.parentElement.style.display='none'">&#10005;</button>
+      </div>
+    </div>
+
     <section class="hero">
-      <span class="badge badge-gold" data-cms="hero_badge">INSTITUTIONAL CAPITAL &amp; TREASURY DESK</span>
-      <h1 data-cms="hero_headline">Precision Capital Allocation Across Digital Asset Markets</h1>
-      <p data-cms="hero_subtitle">Track real-time portfolio allocation, multi-strategy capital movement, and verified on-chain treasury settlements from one unified platform.</p>
-      <div style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap;">
-        <a href="auth.html" class="btn btn-primary" data-cms="hero_cta">Open Client Account</a>
-        <a href="custody.html" class="btn btn-outline">Explore Strategies</a>
+      <span class="badge badge-gold">Institutional Capital &amp; Treasury Desk</span>
+      <h1>Precision Capital Allocation Across Digital Asset Markets</h1>
+      <p>Track real-time portfolio allocation, multi-strategy capital movement, and verified on-chain treasury settlements from one unified platform.</p>
+      <div class="hero-actions">
+        <a href="auth.html?mode=register" class="btn btn-primary">Open Client Account</a>
+        <a href="strategies.html" class="btn">Explore Strategies</a>
+      </div>
+      <div class="grid grid-3" style="text-align:left">
+        <div class="card"><div class="kpi-label">Assets Under Management (TVL)</div><div class="kpi-value">$42.8M</div></div>
+        <div class="card"><div class="kpi-label">Target Custody Yield</div><div class="kpi-value kpi-gold">6.2% – 14.8%</div></div>
+        <div class="card"><div class="kpi-label">Average Settlement SLA</div><div class="kpi-value kpi-cyan">&lt; 15 min</div></div>
+      </div>
+
+      <div class="trust-strip">
+        <div class="trust-pill"><div class="kpi-label">Global Clients &amp; Accounts</div><div class="trust-num">340,011,032*</div><div class="muted" style="font-size:0.78rem">Benchmark scale indicator</div></div>
+        <div class="trust-pill"><div class="kpi-label">SAFU Reserve Protected</div><div class="trust-num">$229,433,449</div><div class="muted" style="font-size:0.78rem">7,488,223 incidents covered</div></div>
+        <div class="trust-pill"><div class="kpi-label">Custody Ranking</div><div class="trust-num">#1 Reserves</div><div class="muted" style="font-size:0.78rem">Zero-trust MPC &amp; RLS</div></div>
       </div>
     </section>
 
-    <div class="grid-3" style="margin-bottom:2rem;">
-      <div class="card">
-        <div class="muted" style="font-size:0.75rem;">ASSETS UNDER MANAGEMENT (TVL)</div>
-        <div class="stat-val" style="color:var(--emerald-bright);" data-cms="kpi_tvl">$42.8M</div>
-      </div>
-      <div class="card">
-        <div class="muted" style="font-size:0.75rem;">TARGET STRATEGY YIELD RANGE</div>
-        <div class="stat-val" style="color:var(--gold-soft);" data-cms="kpi_apy">6.2% – 14.8% APY</div>
-      </div>
-      <div class="card">
-        <div class="muted" style="font-size:0.75rem;">AVERAGE SETTLEMENT SLA</div>
-        <div class="stat-val" style="color:var(--cyan);" data-cms="kpi_sla">&lt; 15 min</div>
-      </div>
-    </div>
-
-    <!-- Analytics & Pie Chart -->
-    <section class="grid-2" style="margin-bottom:2rem;">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
-          <h2 style="font-size:1.1rem;">Capital Allocation Breakdown</h2>
-          <span class="badge badge-green">LIVE WEIGHTING</span>
-        </div>
-        <div style="max-height:260px; display:flex; justify-content:center;">
-          <canvas id="allocPieChart"></canvas>
-        </div>
-      </div>
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
-          <h2 style="font-size:1.1rem;">Portfolio Performance Movement</h2>
-          <div style="display:flex; gap:0.35rem;">
-            <button class="btn btn-outline btn-sm" onclick="updatePerfChart('7D')">7D</button>
-            <button class="btn btn-primary btn-sm" onclick="updatePerfChart('30D')">30D</button>
-            <button class="btn btn-outline btn-sm" onclick="updatePerfChart('90D')">90D</button>
+    <section class="section">
+      <div class="grid grid-2">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <h2 style="margin:0;font-size:1.15rem">Capital Allocation Breakdown</h2>
+            <span class="badge">Live Weighting</span>
+          </div>
+          <div class="donut-wrap">
+            <div class="donut"></div>
+            <ul class="legend">
+              <li><span class="legend-left"><i class="swatch" style="background:#10b981"></i>USDT / USDC Treasury</span><span class="mono">42%</span></li>
+              <li><span class="legend-left"><i class="swatch" style="background:#f0b90b"></i>Bitcoin (BTC)</span><span class="mono">26%</span></li>
+              <li><span class="legend-left"><i class="swatch" style="background:#22c7e8"></i>Ethereum (ETH)</span><span class="mono">20%</span></li>
+              <li><span class="legend-left"><i class="swatch" style="background:#0e7a57"></i>L2 Yield (ARB/BASE)</span><span class="mono">12%</span></li>
+            </ul>
           </div>
         </div>
-        <div style="max-height:260px;">
-          <canvas id="perfLineChart"></canvas>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <h2 style="margin:0;font-size:1.15rem">Portfolio Performance Movement</h2>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-sm" onclick="setPerf('7D', this)">7D</button>
+              <button class="btn btn-sm btn-primary" onclick="setPerf('30D', this)">30D</button>
+              <button class="btn btn-sm" onclick="setPerf('90D', this)">90D</button>
+            </div>
+          </div>
+          <p class="muted" id="perf-summary" style="font-size:0.86rem;margin-top:0"></p>
+          <div id="perf-bars" style="display:flex;align-items:flex-end;gap:8px;height:145px;padding-top:16px"></div>
         </div>
       </div>
     </section>
 
-    <!-- Proof of Settlement Ledger -->
-    <section class="card" style="margin-bottom:2rem;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; flex-wrap:wrap; gap:0.5rem;">
-        <h2 style="font-size:1.15rem;">Public Proof-of-Settlement Ledger</h2>
-        <span class="badge badge-cyan">VERIFIED ON-CHAIN</span>
-      </div>
-      <div class="scroll-hint">&larr; Swipe horizontally to view ledger &rarr;</div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Date</th><th>Asset</th><th>Amount (USD)</th><th>Outbound TXID</th><th>Copy</th></tr></thead>
-          <tbody id="public-ledger-body">
-            <tr><td colspan="5" class="muted">Loading verified settlements...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 500 Sample Accounts Preview -->
-    <section class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
-        <div>
-          <h2 style="font-size:1.15rem;" data-cms="demo_title">Sample Account Activity Feed</h2>
-          <p class="muted" style="font-size:0.82rem;" data-cms="demo_desc">Illustrative preview dataset stamped relative to current UTC time.</p>
+    <section class="section">
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
+          <div>
+            <h2 style="margin:0;font-size:1.15rem">Sample Account Activity Feed</h2>
+            <p class="muted" style="margin:4px 0 0;font-size:0.84rem">Illustrative preview dataset stamped relative to current UTC time.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="badge badge-gold">Demo</span>
+            <button id="toggle-scroll" class="btn btn-sm" onclick="toggleFeed()">Pause Scroll</button>
+          </div>
         </div>
-        <div style="display:flex; gap:0.5rem; align-items:center;">
-          <span class="badge badge-gold demo-label">DEMO</span>
-          <button id="scroll-toggle-btn" class="btn btn-outline btn-sm" onclick="toggleAutoScroll()">Pause Scroll</button>
+        <div class="table-wrap" style="max-height:280px;overflow-y:auto" id="feed-wrap">
+          <table>
+            <thead><tr><th>Account</th><th>Entity</th><th>Desk</th><th>Network</th><th>Amount</th><th>UTC</th></tr></thead>
+            <tbody id="feed-body"></tbody>
+          </table>
         </div>
-      </div>
-      <div class="scroll-hint">&larr; Swipe horizontally to view all columns &rarr;</div>
-      <div id="sample-scroll-box" class="table-wrap" style="max-height:360px; overflow-y:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Account ID</th><th>Holder</th><th>Desk</th><th>Asset</th>
-              <th>Initial (USD)</th><th>Window</th><th>Simulated Bal</th><th>Delta %</th><th>Timestamp</th><th class="demo-label">Label</th>
-            </tr>
-          </thead>
-          <tbody id="sample-500-body">
-            <tr><td colspan="10" class="muted">Loading sample accounts...</td></tr>
-          </tbody>
-        </table>
       </div>
     </section>
   </main>
-
-  <footer class="footer" data-cms="footer_text">ApexVault Capital &bull; Institutional Custody &amp; Digital Asset Management</footer>
-
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/supabase-client.js"></script>
+  <footer class="site-footer">
+  <div class="container">
+    <details class="footer-group"><summary>Community and Learning<span>+</span></summary><div class="footer-links"><a href="strategies.html">Vault Research</a><a href="tracker.html">On-Chain Explorer</a></div></details>
+    <details class="footer-group"><summary>Business and Partners<span>+</span></summary><div class="footer-links"><a href="auth.html?mode=register">Institutional Onboarding</a><a href="settings.html">Inviter / Referral Code</a></div></details>
+    <details class="footer-group"><summary>Prices and Market Data<span>+</span></summary><div class="footer-links"><a href="index.html">Allocation Weights</a><a href="tracker.html">Watchlist</a></div></details>
+    <details class="footer-group"><summary>Security and Support<span>+</span></summary><div class="footer-links"><a href="security.html">MPC &amp; RLS</a><a href="security.html#faq">FAQ</a><a href="settings.html">Privacy Settings</a></div></details>
+    <div class="social-row">
+      <span class="social-chip">X</span><span class="social-chip">Telegram</span><span class="social-chip">Discord</span><span class="social-chip">YouTube</span><span class="social-chip">GitHub</span>
+    </div>
+    <div style="text-align:center">ApexVault Capital &bull; Institutional Custody &amp; Digital Asset Management</div>
+  </div>
+</footer>
+  <div id="cookie-banner" class="cookie-banner">
+  <div style="font-weight:700;margin-bottom:4px">Privacy &amp; Strictly Necessary Cookies</div>
+  <p class="muted" style="margin:0;font-size:0.84rem">We use strictly necessary storage to keep sessions and security telemetry reliable, plus optional preferences.</p>
+  <div class="cookie-actions">
+    <button type="button" class="btn btn-gold btn-block" onclick="setCookieConsent('accepted')">Accept Cookies &amp; Continue</button>
+    <button type="button" class="btn btn-block" onclick="setCookieConsent('essential_only')">Reject Additional Cookies</button>
+    <a href="settings.html" class="btn btn-sm" style="align-self:center;border:none;background:none">Manage Cookies</a>
+  </div>
+</div>
+<button id="support-fab" class="support-fab" aria-label="24/7 Concierge Support" title="24/7 Support">&#127911;</button>
+<div id="support-modal" class="support-modal">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <strong style="font-size:0.92rem">24/7 Concierge Desk</strong>
+    <span class="badge">Online</span>
+  </div>
+  <p class="muted" style="font-size:0.82rem;margin:0 0 10px">Custody, onboarding, or referral/inviter assistance.</p>
+  <a href="auth.html?mode=register" class="btn btn-sm btn-primary btn-block" style="margin-bottom:6px">Start Onboarding</a>
+  <a href="security.html#faq" class="btn btn-sm btn-block">Browse FAQs</a>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script src="assets/js/app.js"></script>
   <script>
-    // Charts
-    new Chart(document.getElementById("allocPieChart"), {
-      type: "doughnut",
-      data: {
-        labels: ["USDT / USDC Treasury", "Bitcoin (BTC)", "Ethereum (ETH)", "L2 Yield (ARB/BASE)"],
-        datasets: [{
-          data: [42, 26, 20, 12],
-          backgroundColor: ["#10b981", "#d4af37", "#22d3ee", "#059669"],
-          borderColor: "#0d1a17",
-          borderWidth: 2
-        }]
-      },
-      options: { plugins: { legend: { position: "bottom", labels: { color: "#eef6f3" } } } }
-    });
-
-    const perfSeries = {
-      "7D": { labels: ["D1","D2","D3","D4","D5","D6","D7"], data: [100, 102.4, 101.8, 104.2, 103.5, 106.1, 107.8] },
-      "30D": { labels: ["W1","W2","W3","W4"], data: [100, 103.2, 101.9, 109.4] },
-      "90D": { labels: ["M1","M2","M3"], data: [100, 105.6, 114.8] }
+    const perfData = {
+      "7D":  { label: "7-Day Net Return: +1.18% • Sharpe 2.55 • Max Drawdown -0.32%", bars: [45,52,49,61,68,72,78] },
+      "30D": { label: "30-Day Net Return: +4.82% • Sharpe 2.41 • Max Drawdown -1.14%", bars: [38,44,41,54,58,63,60,72,79,84,81,90] },
+      "90D": { label: "90-Day Net Return: +12.64% • Sharpe 2.28 • Max Drawdown -2.05%", bars: [28,34,42,39,51,58,66,62,74,80,88,96] }
     };
-    const perfChart = new Chart(document.getElementById("perfLineChart"), {
-      type: "line",
-      data: {
-        labels: perfSeries["30D"].labels,
-        datasets: [{
-          label: "Indexed Value (Base 100)",
-          data: perfSeries["30D"].data,
-          borderColor: "#10b981",
-          backgroundColor: "rgba(16,185,129,0.12)",
-          fill: true,
-          tension: 0.35
-        }]
-      },
-      options: {
-        scales: {
-          x: { ticks: { color: "#8aa39b" }, grid: { color: "rgba(255,255,255,0.04)" } },
-          y: { ticks: { color: "#8aa39b" }, grid: { color: "rgba(255,255,255,0.04)" } }
-        },
-        plugins: { legend: { labels: { color: "#eef6f3" } } }
-      }
-    });
-    function updatePerfChart(range) {
-      perfChart.data.labels = perfSeries[range].labels;
-      perfChart.data.datasets[0].data = perfSeries[range].data;
-      perfChart.update();
-    }
-
-    // Ledger
-    async function loadPublicLedger() {
-      const tbody = document.getElementById("public-ledger-body");
-      if (!window.sb) {
-        tbody.innerHTML = '<tr><td colspan="5" class="muted">Connect Supabase in assets/js/config.js to stream live settlements.</td></tr>';
-        return;
-      }
-      const { data } = await window.sb.from("public_ledger").select("*").order("settled_at", { ascending: false }).limit(15);
-      if (!data || !data.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="muted">No outbound settlements posted yet.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = data.map(r => `
-        <tr>
-          <td class="mono muted">${new Date(r.settled_at).toLocaleDateString()}</td>
-          <td><span class="badge badge-cyan">${r.asset}</span></td>
-          <td class="mono" style="color:var(--emerald-bright);">$${Number(r.amount).toLocaleString()}</td>
-          <td class="mono">${(r.masked_txid || '').slice(0, 18)}...</td>
-          <td><button class="btn btn-outline btn-sm" onclick="copyText('${r.masked_txid}')">Copy</button></td>
-        </tr>`).join("");
-    }
-
-    // 500 Accounts Sample Feed
-    let autoScrollOn = true;
-    let scrollTimer = null;
-    function startAutoScroll() {
-      const box = document.getElementById("sample-scroll-box");
-      if (scrollTimer) clearInterval(scrollTimer);
-      scrollTimer = setInterval(() => {
-        if (!autoScrollOn || !box) return;
-        box.scrollTop += 1;
-        if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2) box.scrollTop = 0;
-      }, 45);
-    }
-    function toggleAutoScroll() {
-      autoScrollOn = !autoScrollOn;
-      document.getElementById("scroll-toggle-btn").textContent = autoScrollOn ? "Pause Scroll" : "Resume Scroll";
-    }
-    async function loadSampleAccounts() {
-      const tbody = document.getElementById("sample-500-body");
-      try {
-        const res = await fetch("assets/data/sample_accounts_500.json");
-        const rows = await res.json();
-        const now = Date.now();
-        tbody.innerHTML = rows.map(r => {
-          const ts = new Date(now - (r.offset_mins || 10) * 60000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
-          return `<tr>
-            <td class="mono">${r.id}</td>
-            <td>${r.holder}</td>
-            <td class="mono muted">${r.desk}</td>
-            <td><span class="badge badge-cyan">${r.asset}</span></td>
-            <td class="mono">$${Number(r.initial_usd).toLocaleString()}</td>
-            <td>${r.days}d</td>
-            <td class="mono" style="color:var(--emerald-bright);">$${Number(r.projected_usd).toLocaleString()}</td>
-            <td class="mono" style="color:var(--gold-soft);">+${r.delta_pct}%</td>
-            <td class="mono muted">${ts}</td>
-            <td class="demo-label"><span class="badge badge-gold">DEMO</span></td>
-          </tr>`;
-        }).join("");
-        window.applySiteCMS();
-        startAutoScroll();
-      } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="10" class="muted">Unable to load sample dataset.</td></tr>';
+    function setPerf(range, btn) {
+      const d = perfData[range];
+      document.getElementById("perf-summary").innerHTML = d.label;
+      document.getElementById("perf-bars").innerHTML = d.bars.map(h => `<div style="flex:1;height:${h}%;background:linear-gradient(180deg,#22c58b,#0a4733);border-radius:6px 6px 2px 2px"></div>`).join("");
+      if (btn) {
+        btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("btn-primary"));
+        btn.classList.add("btn-primary");
       }
     }
-
-    loadPublicLedger();
-    loadSampleAccounts();
+    setPerf("30D");
+    const feedRows = [
+      ["ACC-1007","Nadia B.","Desk #107","ETH","$1,000"],["ACC-1008","Levi M.","Treasury #108","ETH","$1,000"],
+      ["ACC-1009","Noah K.","Account #109","BTC","$5,000"],["ACC-1010","Mateus N.","Vault #110","BASE","$1,000"],
+      ["ACC-1011","Mateus K.","Fund #111","ARB","$500"],["ACC-1012","Levi K.","Node #112","ARB","$25,000"]
+    ];
+    const now = new Date();
+    document.getElementById("feed-body").innerHTML = feedRows.map((r, i) => {
+      const t = new Date(now.getTime() - i * 4 * 60000).toISOString().slice(11, 16) + "Z";
+      return `<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td class="mono muted">${r[2]}</td><td><span class="badge badge-cyan">${r[3]}</span></td><td class="mono">${r[4]}</td><td class="mono muted">${t}</td></tr>`;
+    }).join("");
+    let paused = false;
+    function toggleFeed() { paused = !paused; document.getElementById("toggle-scroll").textContent = paused ? "Resume Scroll" : "Pause Scroll"; }
+    setInterval(() => { if (paused) return; const w = document.getElementById("feed-wrap"); if (w) w.scrollTop = (w.scrollTop + 1 >= w.scrollHeight - w.clientHeight) ? 0 : w.scrollTop + 1; }, 80);
   </script>
 </body>
 </html>

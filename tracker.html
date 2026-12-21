@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Wallet Tracker — ApexVault Capital</title><link rel="stylesheet" href="assets/css/styles.css" /></head>
+<body>
+  <header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html"><span class="brand-dot"></span>APEXVAULT CAPITAL</a>
+    <nav class="nav-links">
+      <a href="index.html">Overview</a>
+      <a href="strategies.html">Strategies</a>
+      <a href="tracker.html" class="active">Tracker</a>
+      <a href="security.html">Security</a>
+      <a href="settings.html" data-user-only style="display:none">Settings</a>
+      <a href="admin.html" data-admin-only style="display:none">Admin</a>
+      <a href="auth.html" class="btn btn-sm btn-primary" data-auth-link>Sign In</a>
+    </nav>
+    <button id="menu-btn" class="menu-btn" aria-label="Open Navigation">&#9776;</button>
+  </div>
+</header>
+<div id="drawer-backdrop" class="drawer-backdrop"></div>
+<aside id="apex-drawer" class="drawer" aria-label="Site Navigation">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <strong style="letter-spacing:0.06em">APEXVAULT MENU</strong>
+    <button id="drawer-close" class="btn btn-sm">&#10005;</button>
+  </div>
+  <div class="drawer-auth">
+    <a href="auth.html?mode=signin" class="btn btn-sm">Log In</a>
+    <a href="auth.html?mode=register" class="btn btn-sm btn-gold">Sign Up</a>
+  </div>
+  <input id="drawer-search" class="input drawer-search" placeholder="Search Vault, Strategy, Tracker..." />
+  <a class="drawer-item" data-nav-item href="index.html"><span>Overview &amp; TVL</span><span>&rsaquo;</span></a>
+  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-vault"><span>Vault &amp; Custody</span><span>&#9662;</span></button>
+  <div id="sub-vault" class="drawer-sub">
+    <a href="strategies.html">Institutional Strategies</a>
+    <a href="tracker.html">On-Chain Wallet Tracker</a>
+    <a href="dashboard.html">Client Dashboard</a>
+  </div>
+  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-sec"><span>Security &amp; Controls</span><span>&#9662;</span></button>
+  <div id="sub-sec" class="drawer-sub">
+    <a href="security.html">MPC &amp; RLS Controls</a>
+    <a href="settings.html">Account &amp; Inviter Settings</a>
+    <a href="admin.html" data-admin-only style="display:none">Admin Control Plane</a>
+  </div>
+  <div class="drawer-row-between">
+    <span>Theme</span>
+    <div class="theme-pill">
+      <button type="button" data-theme-btn="light" onclick="setApexTheme('light')">&#9728;</button>
+      <button type="button" data-theme-btn="dark" class="active" onclick="setApexTheme('dark')">&#9790;</button>
+    </div>
+  </div>
+  <div class="drawer-row-between">
+    <span>Currency</span>
+    <select style="width:auto;padding:5px 10px;font-size:0.82rem" onchange="setApexCurrency(this.value)">
+      <option value="USD">USD</option>
+      <option value="NGN">NGN</option>
+      <option value="EUR">EUR</option>
+    </select>
+  </div>
+  <a class="drawer-item" data-nav-item href="security.html#support"><span>24/7 Concierge Support</span><span>&rsaquo;</span></a>
+</aside>
+  <main class="container section">
+    <span class="badge badge-cyan">Multi-Chain Watchlist &bull; Read-Only</span>
+    <h1 style="margin:14px 0 8px">On-Chain Portfolio &amp; Wallet Tracker</h1>
+    <div class="grid grid-2">
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.15rem">Add Wallet to Watchlist</h2>
+        <form id="wallet-form">
+          <div class="field"><label for="w-label">Label / Entity</label><input id="w-label" class="input" required placeholder="Treasury Cold #1" /></div>
+          <div class="field"><label for="w-network">Network</label><select id="w-network"><option value="ETHEREUM">Ethereum (ETH)</option><option value="BITCOIN">Bitcoin (BTC)</option><option value="BASE">Base (BASE)</option><option value="ARBITRUM">Arbitrum (ARB)</option></select></div>
+          <div class="field"><label for="w-address">Public Wallet Address</label><input id="w-address" class="input mono" required placeholder="0x... or bc1q..." /></div>
+          <button type="submit" class="btn btn-primary btn-block">Add to Watchlist</button>
+        </form>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0;font-size:1.15rem">Tracked Addresses</h2><span id="wallet-count" class="badge">3 Wallets</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Label</th><th>Network</th><th>Address</th><th>Explorer</th></tr></thead><tbody id="wallet-body"></tbody></table></div>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+  <div class="container">
+    <details class="footer-group"><summary>Community and Learning<span>+</span></summary><div class="footer-links"><a href="strategies.html">Vault Research</a><a href="tracker.html">On-Chain Explorer</a></div></details>
+    <details class="footer-group"><summary>Business and Partners<span>+</span></summary><div class="footer-links"><a href="auth.html?mode=register">Institutional Onboarding</a><a href="settings.html">Inviter / Referral Code</a></div></details>
+    <details class="footer-group"><summary>Prices and Market Data<span>+</span></summary><div class="footer-links"><a href="index.html">Allocation Weights</a><a href="tracker.html">Watchlist</a></div></details>
+    <details class="footer-group"><summary>Security and Support<span>+</span></summary><div class="footer-links"><a href="security.html">MPC &amp; RLS</a><a href="security.html#faq">FAQ</a><a href="settings.html">Privacy Settings</a></div></details>
+    <div class="social-row">
+      <span class="social-chip">X</span><span class="social-chip">Telegram</span><span class="social-chip">Discord</span><span class="social-chip">YouTube</span><span class="social-chip">GitHub</span>
+    </div>
+    <div style="text-align:center">ApexVault Capital &bull; Institutional Custody &amp; Digital Asset Management</div>
+  </div>
+</footer><div id="cookie-banner" class="cookie-banner">
+  <div style="font-weight:700;margin-bottom:4px">Privacy &amp; Strictly Necessary Cookies</div>
+  <p class="muted" style="margin:0;font-size:0.84rem">We use strictly necessary storage to keep sessions and security telemetry reliable, plus optional preferences.</p>
+  <div class="cookie-actions">
+    <button type="button" class="btn btn-gold btn-block" onclick="setCookieConsent('accepted')">Accept Cookies &amp; Continue</button>
+    <button type="button" class="btn btn-block" onclick="setCookieConsent('essential_only')">Reject Additional Cookies</button>
+    <a href="settings.html" class="btn btn-sm" style="align-self:center;border:none;background:none">Manage Cookies</a>
+  </div>
+</div>
+<button id="support-fab" class="support-fab" aria-label="24/7 Concierge Support" title="24/7 Support">&#127911;</button>
+<div id="support-modal" class="support-modal">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <strong style="font-size:0.92rem">24/7 Concierge Desk</strong>
+    <span class="badge">Online</span>
+  </div>
+  <p class="muted" style="font-size:0.82rem;margin:0 0 10px">Custody, onboarding, or referral/inviter assistance.</p>
+  <a href="auth.html?mode=register" class="btn btn-sm btn-primary btn-block" style="margin-bottom:6px">Start Onboarding</a>
+  <a href="security.html#faq" class="btn btn-sm btn-block">Browse FAQs</a>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script src="assets/js/app.js"></script>
+  <script>
+    const defaultWallets = [
+      { label: "Ethereum Beacon Deposit", network: "ETHEREUM", address: "0x00000000219ab540356cBB839Cbe05303d7705Fa" },
+      { label: "Binance Cold Vault", network: "BITCOIN", address: "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo" },
+      { label: "Vitalik Public", network: "ETHEREUM", address: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" }
+    ];
+    function explorerUrl(net, addr) { return net === "BITCOIN" ? "https://mempool.space/address/" + encodeURIComponent(addr) : "https://etherscan.io/address/" + encodeURIComponent(addr); }
+    function renderWallets(rows) {
+      document.getElementById("wallet-count").textContent = rows.length + " Wallets";
+      document.getElementById("wallet-body").innerHTML = rows.map(w => `<tr><td><strong>${w.label}</strong></td><td><span class="badge badge-cyan">${w.network}</span></td><td class="mono muted">${w.address.slice(0,8)}…${w.address.slice(-6)}</td><td><a href="${explorerUrl(w.network, w.address)}" target="_blank" rel="noopener">Verify &rarr;</a></td></tr>`).join("");
+    }
+    async function loadWallets() {
+      let local = JSON.parse(localStorage.getItem("apex_wallets") || "null") || defaultWallets.slice();
+      if (window.ApexDB && window.ApexDB.client) {
+        const user = await window.ApexDB.getUser();
+        if (user) {
+          const { data, error } = await window.ApexDB.client.from("tracked_wallets").select("*").order("created_at", { ascending: false });
+          if (!error && data && data.length > 0) { renderWallets(data); return; }
+        }
+      }
+      renderWallets(local);
+    }
+    document.getElementById("wallet-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const label = document.getElementById("w-label").value.trim();
+      const network = document.getElementById("w-network").value;
+      const address = document.getElementById("w-address").value.trim();
+      const user = window.ApexDB ? await window.ApexDB.getUser() : null;
+      if (user && window.ApexDB.client) {
+        const { error } = await window.ApexDB.client.from("tracked_wallets").insert({ user_id: user.id, label, network, address });
+        if (!error) { await window.ApexDB.trackEvent("wallet.added", "/tracker.html", { label, network }); window.showToast("Saved to Supabase watchlist."); }
+        else window.showToast("Saved locally.", true);
+      } else {
+        const cur = JSON.parse(localStorage.getItem("apex_wallets") || "null") || defaultWallets.slice();
+        cur.unshift({ label, network, address });
+        localStorage.setItem("apex_wallets", JSON.stringify(cur));
+        window.showToast("Added to local watchlist.");
+      }
+      e.target.reset(); loadWallets();
+    });
+    loadWallets();
+  </script>
+</body>
+</html>

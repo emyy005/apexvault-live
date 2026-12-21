@@ -1,47 +1,113 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="robots" content="noai, noimageai" />
-  <title>Security Architecture | ApexVault</title>
-  <link rel="stylesheet" href="assets/css/styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Security &amp; FAQ — ApexVault Capital</title><link rel="stylesheet" href="assets/css/styles.css" /></head>
 <body>
-  <nav class="navbar">
-    <a href="index.html" class="brand"><span class="brand-dot"></span> <span data-cms="brand_name">APEXVAULT</span></a>
-    <button class="nav-toggle" onclick="toggleNav()" aria-label="Toggle Menu">&#9776;</button>
-    <div class="nav-links" id="nav-links">
+  <header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html"><span class="brand-dot"></span>APEXVAULT CAPITAL</a>
+    <nav class="nav-links">
       <a href="index.html">Overview</a>
-      <a href="custody.html">Custody &amp; Yield</a>
-      <a href="portfolio.html">Portfolio Tracker</a>
+      <a href="strategies.html">Strategies</a>
+      <a href="tracker.html">Tracker</a>
       <a href="security.html" class="active">Security</a>
-      <a href="auth.html" class="btn btn-outline">Client Portal</a>
+      <a href="settings.html" data-user-only style="display:none">Settings</a>
+      <a href="admin.html" data-admin-only style="display:none">Admin</a>
+      <a href="auth.html" class="btn btn-sm btn-primary" data-auth-link>Sign In</a>
+    </nav>
+    <button id="menu-btn" class="menu-btn" aria-label="Open Navigation">&#9776;</button>
+  </div>
+</header>
+<div id="drawer-backdrop" class="drawer-backdrop"></div>
+<aside id="apex-drawer" class="drawer" aria-label="Site Navigation">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <strong style="letter-spacing:0.06em">APEXVAULT MENU</strong>
+    <button id="drawer-close" class="btn btn-sm">&#10005;</button>
+  </div>
+  <div class="drawer-auth">
+    <a href="auth.html?mode=signin" class="btn btn-sm">Log In</a>
+    <a href="auth.html?mode=register" class="btn btn-sm btn-gold">Sign Up</a>
+  </div>
+  <input id="drawer-search" class="input drawer-search" placeholder="Search Vault, Strategy, Tracker..." />
+  <a class="drawer-item" data-nav-item href="index.html"><span>Overview &amp; TVL</span><span>&rsaquo;</span></a>
+  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-vault"><span>Vault &amp; Custody</span><span>&#9662;</span></button>
+  <div id="sub-vault" class="drawer-sub">
+    <a href="strategies.html">Institutional Strategies</a>
+    <a href="tracker.html">On-Chain Wallet Tracker</a>
+    <a href="dashboard.html">Client Dashboard</a>
+  </div>
+  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-sec"><span>Security &amp; Controls</span><span>&#9662;</span></button>
+  <div id="sub-sec" class="drawer-sub">
+    <a href="security.html">MPC &amp; RLS Controls</a>
+    <a href="settings.html">Account &amp; Inviter Settings</a>
+    <a href="admin.html" data-admin-only style="display:none">Admin Control Plane</a>
+  </div>
+  <div class="drawer-row-between">
+    <span>Theme</span>
+    <div class="theme-pill">
+      <button type="button" data-theme-btn="light" onclick="setApexTheme('light')">&#9728;</button>
+      <button type="button" data-theme-btn="dark" class="active" onclick="setApexTheme('dark')">&#9790;</button>
     </div>
-  </nav>
+  </div>
+  <div class="drawer-row-between">
+    <span>Currency</span>
+    <select style="width:auto;padding:5px 10px;font-size:0.82rem" onchange="setApexCurrency(this.value)">
+      <option value="USD">USD</option>
+      <option value="NGN">NGN</option>
+      <option value="EUR">EUR</option>
+    </select>
+  </div>
+  <a class="drawer-item" data-nav-item href="security.html#support"><span>24/7 Concierge Support</span><span>&rsaquo;</span></a>
+</aside>
+  <main class="container section">
+    <span class="badge">Zero-Trust Infrastructure</span>
+    <h1 style="margin:14px 0 22px">Cryptographic &amp; Operational Controls</h1>
+    <div class="grid grid-3" style="margin-bottom:32px">
+      <div class="card"><h3 style="margin-top:0">3-of-5 MPC Key Sharding</h3><p class="muted" style="font-size:0.9rem">Signing shards are distributed across air-gapped HSM enclaves.</p></div>
+      <div class="card"><h3 style="margin-top:0">Row-Level Security (RLS)</h3><p class="muted" style="font-size:0.9rem">PostgreSQL RLS policies enforce JWT-bound ownership and admin checks.</p></div>
+      <div class="card"><h3 style="margin-top:0">Python AI Firewall</h3><p class="muted" style="font-size:0.9rem">FastAPI middleware in <code class="mono">firewall/ai_firewall.py</code> blocks automated scrapers.</p></div>
+    </div>
 
-  <main class="container">
-    <span class="badge badge-green">ZERO-TRUST INFRASTRUCTURE</span>
-    <h1 style="font-size: 2.1rem; margin: 0.75rem 0 1.5rem;">Cryptographic &amp; Operational Controls</h1>
-    <div class="grid-3">
-      <div class="card">
-        <h3>3-of-5 MPC Key Sharding</h3>
-        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">Private keys are never reconstructed in memory. Signing shards are distributed across air-gapped HSM enclaves.</p>
-      </div>
-      <div class="card">
-        <h3>Row-Level Security (RLS)</h3>
-        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">Every database query enforces PostgreSQL Row-Level Security bound to verified JWT claims.</p>
-      </div>
-      <div class="card">
-        <h3>Python AI Firewall</h3>
-        <p class="muted" style="font-size:0.9rem; margin-top:0.5rem;">Included in <code>firewall/ai_firewall.py</code> (FastAPI) to detect automated AI scrapers and serve a static metadata summary page.</p>
-      </div>
-    </div>
+    <section id="faq">
+      <h2 style="margin-bottom:14px">Frequently Asked Questions</h2>
+      <div class="faq-item open"><button class="faq-q" onclick="toggleFaq(this)"><span class="faq-num">1</span><span>How do I onboard with or without an inviter code?</span></button><div class="faq-a">Accept Privacy &amp; Terms on the onboarding flow, register your email, and choose Yes or No on the optional inviter step.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span class="faq-num">2</span><span>Can admins see every account and live event?</span></button><div class="faq-a">Yes. Accounts promoted to <code class="mono">admin</code> in Supabase can manage roles, suspend/activate users, and watch Realtime events on <code class="mono">admin.html</code>.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span class="faq-num">3</span><span>How do I enable Passkey, Google, Apple, or Telegram sign-in?</span></button><div class="faq-a">Enable OAuth providers in your Supabase Auth dashboard; the buttons on <code class="mono">auth.html</code> wire directly into Supabase OAuth and WebAuthn/Passkey flows.</div></div>
+    </section>
   </main>
-
-  <footer class="footer" data-cms="footer_text">ApexVault Institutional Custody</footer>
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/supabase-client.js"></script>
+  <footer class="site-footer">
+  <div class="container">
+    <details class="footer-group"><summary>Community and Learning<span>+</span></summary><div class="footer-links"><a href="strategies.html">Vault Research</a><a href="tracker.html">On-Chain Explorer</a></div></details>
+    <details class="footer-group"><summary>Business and Partners<span>+</span></summary><div class="footer-links"><a href="auth.html?mode=register">Institutional Onboarding</a><a href="settings.html">Inviter / Referral Code</a></div></details>
+    <details class="footer-group"><summary>Prices and Market Data<span>+</span></summary><div class="footer-links"><a href="index.html">Allocation Weights</a><a href="tracker.html">Watchlist</a></div></details>
+    <details class="footer-group"><summary>Security and Support<span>+</span></summary><div class="footer-links"><a href="security.html">MPC &amp; RLS</a><a href="security.html#faq">FAQ</a><a href="settings.html">Privacy Settings</a></div></details>
+    <div class="social-row">
+      <span class="social-chip">X</span><span class="social-chip">Telegram</span><span class="social-chip">Discord</span><span class="social-chip">YouTube</span><span class="social-chip">GitHub</span>
+    </div>
+    <div style="text-align:center">ApexVault Capital &bull; Institutional Custody &amp; Digital Asset Management</div>
+  </div>
+</footer><div id="cookie-banner" class="cookie-banner">
+  <div style="font-weight:700;margin-bottom:4px">Privacy &amp; Strictly Necessary Cookies</div>
+  <p class="muted" style="margin:0;font-size:0.84rem">We use strictly necessary storage to keep sessions and security telemetry reliable, plus optional preferences.</p>
+  <div class="cookie-actions">
+    <button type="button" class="btn btn-gold btn-block" onclick="setCookieConsent('accepted')">Accept Cookies &amp; Continue</button>
+    <button type="button" class="btn btn-block" onclick="setCookieConsent('essential_only')">Reject Additional Cookies</button>
+    <a href="settings.html" class="btn btn-sm" style="align-self:center;border:none;background:none">Manage Cookies</a>
+  </div>
+</div>
+<button id="support-fab" class="support-fab" aria-label="24/7 Concierge Support" title="24/7 Support">&#127911;</button>
+<div id="support-modal" class="support-modal">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <strong style="font-size:0.92rem">24/7 Concierge Desk</strong>
+    <span class="badge">Online</span>
+  </div>
+  <p class="muted" style="font-size:0.82rem;margin:0 0 10px">Custody, onboarding, or referral/inviter assistance.</p>
+  <a href="auth.html?mode=register" class="btn btn-sm btn-primary btn-block" style="margin-bottom:6px">Start Onboarding</a>
+  <a href="security.html#faq" class="btn btn-sm btn-block">Browse FAQs</a>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script src="assets/js/app.js"></script>
+  <script>function toggleFaq(btn) { btn.parentElement.classList.toggle("open"); }</script>
 </body>
 </html>

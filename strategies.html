@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Strategies — ApexVault Capital</title><link rel="stylesheet" href="assets/css/styles.css" /></head>
+<body>
+  <header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html"><span class="brand-dot"></span>APEXVAULT CAPITAL</a>
+    <nav class="nav-links">
+      <a href="index.html">Overview</a>
+      <a href="strategies.html" class="active">Strategies</a>
+      <a href="tracker.html">Tracker</a>
+      <a href="security.html">Security</a>
+      <a href="settings.html" data-user-only style="display:none">Settings</a>
+      <a href="admin.html" data-admin-only style="display:none">Admin</a>
+      <a href="auth.html" class="btn btn-sm btn-primary" data-auth-link>Sign In</a>
+    </nav>
+    <button id="menu-btn" class="menu-btn" aria-label="Open Navigation">&#9776;</button>
+  </div>
+</header>
+<div id="drawer-backdrop" class="drawer-backdrop"></div>
+<aside id="apex-drawer" class="drawer" aria-label="Site Navigation">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <strong style="letter-spacing:0.06em">APEXVAULT MENU</strong>
+    <button id="drawer-close" class="btn btn-sm">&#10005;</button>
+  </div>
+  <div class="drawer-auth">
+    <a href="auth.html?mode=signin" class="btn btn-sm">Log In</a>
+    <a href="auth.html?mode=register" class="btn btn-sm btn-gold">Sign Up</a>
+  </div>
+  <input id="drawer-search" class="input drawer-search" placeholder="Search Vault, Strategy, Tracker..." />
+  <a class="drawer-item" data-nav-item href="index.html"><span>Overview &amp; TVL</span><span>&rsaquo;</span></a>
+  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-vault"><span>Vault &amp; Custody</span><span>&#9662;</span></button>
+  <div id="sub-vault" class="drawer-sub">
+    <a href="strategies.html">Institutional Strategies</a>
+    <a href="tracker.html">On-Chain Wallet Tracker</a>
+    <a href="dashboard.html">Client Dashboard</a>
+  </div>
+  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-sec"><span>Security &amp; Controls</span><span>&#9662;</span></button>
+  <div id="sub-sec" class="drawer-sub">
+    <a href="security.html">MPC &amp; RLS Controls</a>
+    <a href="settings.html">Account &amp; Inviter Settings</a>
+    <a href="admin.html" data-admin-only style="display:none">Admin Control Plane</a>
+  </div>
+  <div class="drawer-row-between">
+    <span>Theme</span>
+    <div class="theme-pill">
+      <button type="button" data-theme-btn="light" onclick="setApexTheme('light')">&#9728;</button>
+      <button type="button" data-theme-btn="dark" class="active" onclick="setApexTheme('dark')">&#9790;</button>
+    </div>
+  </div>
+  <div class="drawer-row-between">
+    <span>Currency</span>
+    <select style="width:auto;padding:5px 10px;font-size:0.82rem" onchange="setApexCurrency(this.value)">
+      <option value="USD">USD</option>
+      <option value="NGN">NGN</option>
+      <option value="EUR">EUR</option>
+    </select>
+  </div>
+  <a class="drawer-item" data-nav-item href="security.html#support"><span>24/7 Concierge Support</span><span>&rsaquo;</span></a>
+</aside>
+  <main class="container section">
+    <span class="badge">Live Custody Tiers</span>
+    <h1 style="margin:14px 0 8px">Institutional Vault Strategies</h1>
+    <p class="muted" style="margin-bottom:24px">Active custody tiers governed by real-time risk parameters.</p>
+    <div id="strategies-grid" class="grid grid-3"></div>
+  </main>
+  <footer class="site-footer">
+  <div class="container">
+    <details class="footer-group"><summary>Community and Learning<span>+</span></summary><div class="footer-links"><a href="strategies.html">Vault Research</a><a href="tracker.html">On-Chain Explorer</a></div></details>
+    <details class="footer-group"><summary>Business and Partners<span>+</span></summary><div class="footer-links"><a href="auth.html?mode=register">Institutional Onboarding</a><a href="settings.html">Inviter / Referral Code</a></div></details>
+    <details class="footer-group"><summary>Prices and Market Data<span>+</span></summary><div class="footer-links"><a href="index.html">Allocation Weights</a><a href="tracker.html">Watchlist</a></div></details>
+    <details class="footer-group"><summary>Security and Support<span>+</span></summary><div class="footer-links"><a href="security.html">MPC &amp; RLS</a><a href="security.html#faq">FAQ</a><a href="settings.html">Privacy Settings</a></div></details>
+    <div class="social-row">
+      <span class="social-chip">X</span><span class="social-chip">Telegram</span><span class="social-chip">Discord</span><span class="social-chip">YouTube</span><span class="social-chip">GitHub</span>
+    </div>
+    <div style="text-align:center">ApexVault Capital &bull; Institutional Custody &amp; Digital Asset Management</div>
+  </div>
+</footer><div id="cookie-banner" class="cookie-banner">
+  <div style="font-weight:700;margin-bottom:4px">Privacy &amp; Strictly Necessary Cookies</div>
+  <p class="muted" style="margin:0;font-size:0.84rem">We use strictly necessary storage to keep sessions and security telemetry reliable, plus optional preferences.</p>
+  <div class="cookie-actions">
+    <button type="button" class="btn btn-gold btn-block" onclick="setCookieConsent('accepted')">Accept Cookies &amp; Continue</button>
+    <button type="button" class="btn btn-block" onclick="setCookieConsent('essential_only')">Reject Additional Cookies</button>
+    <a href="settings.html" class="btn btn-sm" style="align-self:center;border:none;background:none">Manage Cookies</a>
+  </div>
+</div>
+<button id="support-fab" class="support-fab" aria-label="24/7 Concierge Support" title="24/7 Support">&#127911;</button>
+<div id="support-modal" class="support-modal">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <strong style="font-size:0.92rem">24/7 Concierge Desk</strong>
+    <span class="badge">Online</span>
+  </div>
+  <p class="muted" style="font-size:0.82rem;margin:0 0 10px">Custody, onboarding, or referral/inviter assistance.</p>
+  <a href="auth.html?mode=register" class="btn btn-sm btn-primary btn-block" style="margin-bottom:6px">Start Onboarding</a>
+  <a href="security.html#faq" class="btn btn-sm btn-block">Browse FAQs</a>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script src="assets/js/app.js"></script>
+  <script>
+    const defaultStrategies = [
+      { name: "Treasury Stablecoin Vault", apy_range: "6.2% – 7.4%", asset: "USDT / USDC", risk_tier: "Low", min_allocation: "$5,000", description: "Over-collateralized liquidity reserves settled across regulated institutional venues." },
+      { name: "BTC Cold Reserve Yield", apy_range: "4.8% – 6.9%", asset: "Bitcoin (BTC)", risk_tier: "Moderate", min_allocation: "$10,000", description: "Hardware-enclave BTC custody paired with conservative covered-call overlays." },
+      { name: "ETH & L2 Validator Desk", apy_range: "9.5% – 14.8%", asset: "ETH / ARB / BASE", risk_tier: "Elevated", min_allocation: "$2,500", description: "Delegated staking and Layer-2 treasury rebalancing governed by automated drawdown guards." }
+    ];
+    async function loadStrategies() {
+      let rows = defaultStrategies;
+      if (window.ApexDB && window.ApexDB.client) {
+        const { data, error } = await window.ApexDB.client.from("strategies").select("*").eq("is_active", true);
+        if (!error && data && data.length > 0) rows = data;
+      }
+      document.getElementById("strategies-grid").innerHTML = rows.map(s => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="badge badge-cyan">${s.asset}</span><span class="badge badge-gold">${s.risk_tier} Risk</span></div>
+          <h3 style="margin:0 0 8px">${s.name}</h3>
+          <div class="kpi-value" style="font-size:1.5rem;margin-bottom:8px">${s.apy_range} APY</div>
+          <p class="muted" style="font-size:0.86rem">${s.description}</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:0.82rem">
+            <span class="muted">Min: <strong class="mono" style="color:var(--text)">${s.min_allocation}</strong></span>
+            <a href="auth.html?mode=register" class="btn btn-sm btn-primary">Allocate</a>
+          </div>
+        </div>
+      `).join("");
+    }
+    loadStrategies();
+  </script>
+</body>
+</html>

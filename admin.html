@@ -1,331 +1,167 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="robots" content="noai, noimageai" />
-  <title>Admin Operations & CMS | ApexVault Capital</title>
-  <link rel="stylesheet" href="assets/css/styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Admin — ApexVault Capital</title><link rel="stylesheet" href="assets/css/styles.css" /></head>
 <body>
-  <nav class="navbar">
-    <a href="index.html" class="brand"><span class="brand-dot"></span> <span data-cms="brand_name">APEXVAULT</span> <span class="badge badge-gold">ADMIN OPS</span></a>
-    <button class="nav-toggle" onclick="toggleNav()" aria-label="Toggle Menu">&#9776;</button>
-    <div class="nav-links" id="nav-links">
-      <a href="index.html">Live Site</a>
-      <a href="dashboard.html">Client View</a>
-      <button onclick="logoutUser()" class="btn btn-outline btn-sm">Sign Out</button>
+  <header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html"><span class="brand-dot"></span>APEXVAULT CAPITAL</a>
+    <nav class="nav-links">
+      <a href="index.html">Overview</a>
+      <a href="strategies.html">Strategies</a>
+      <a href="tracker.html">Tracker</a>
+      <a href="security.html">Security</a>
+      <a href="settings.html" data-user-only style="display:none">Settings</a>
+      <a href="admin.html" class="active" data-admin-only style="display:none">Admin</a>
+      <a href="auth.html" class="btn btn-sm btn-primary" data-auth-link>Sign In</a>
+    </nav>
+    <button id="menu-btn" class="menu-btn" aria-label="Open Navigation">&#9776;</button>
+  </div>
+</header>
+<div id="drawer-backdrop" class="drawer-backdrop"></div>
+<aside id="apex-drawer" class="drawer" aria-label="Site Navigation">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <strong style="letter-spacing:0.06em">APEXVAULT MENU</strong>
+    <button id="drawer-close" class="btn btn-sm">&#10005;</button>
+  </div>
+  <div class="drawer-auth">
+    <a href="auth.html?mode=signin" class="btn btn-sm">Log In</a>
+    <a href="auth.html?mode=register" class="btn btn-sm btn-gold">Sign Up</a>
+  </div>
+  <input id="drawer-search" class="input drawer-search" placeholder="Search Vault, Strategy, Tracker..." />
+  <a class="drawer-item" data-nav-item href="index.html"><span>Overview &amp; TVL</span><span>&rsaquo;</span></a>
+  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-vault"><span>Vault &amp; Custody</span><span>&#9662;</span></button>
+  <div id="sub-vault" class="drawer-sub">
+    <a href="strategies.html">Institutional Strategies</a>
+    <a href="tracker.html">On-Chain Wallet Tracker</a>
+    <a href="dashboard.html">Client Dashboard</a>
+  </div>
+  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-sec"><span>Security &amp; Controls</span><span>&#9662;</span></button>
+  <div id="sub-sec" class="drawer-sub">
+    <a href="security.html">MPC &amp; RLS Controls</a>
+    <a href="settings.html">Account &amp; Inviter Settings</a>
+    <a href="admin.html" data-admin-only style="display:none">Admin Control Plane</a>
+  </div>
+  <div class="drawer-row-between">
+    <span>Theme</span>
+    <div class="theme-pill">
+      <button type="button" data-theme-btn="light" onclick="setApexTheme('light')">&#9728;</button>
+      <button type="button" data-theme-btn="dark" class="active" onclick="setApexTheme('dark')">&#9790;</button>
     </div>
-  </nav>
-
-  <main class="container">
-    <div class="grid-3" style="margin-bottom:1.5rem;">
-      <div class="card">
-        <div class="muted" style="font-size:0.75rem;">PENDING DEPOSITS</div>
-        <div id="kpi-pending-deps" class="stat-val" style="color:var(--gold-soft);">0</div>
-      </div>
-      <div class="card">
-        <div class="muted" style="font-size:0.75rem;">PENDING WITHDRAWALS</div>
-        <div id="kpi-pending-wds" class="stat-val" style="color:var(--cyan);">0</div>
-      </div>
-      <div class="card">
-        <div class="muted" style="font-size:0.75rem;">DEMO BADGE VISIBILITY</div>
-        <div style="margin-top:0.5rem; display:flex; align-items:center; gap:0.75rem;">
-          <button id="demo-toggle-btn" class="btn btn-gold btn-sm" onclick="toggleDemoLabel()">DEMO: ON</button>
-        </div>
-      </div>
+  </div>
+  <div class="drawer-row-between">
+    <span>Currency</span>
+    <select style="width:auto;padding:5px 10px;font-size:0.82rem" onchange="setApexCurrency(this.value)">
+      <option value="USD">USD</option>
+      <option value="NGN">NGN</option>
+      <option value="EUR">EUR</option>
+    </select>
+  </div>
+  <a class="drawer-item" data-nav-item href="security.html#support"><span>24/7 Concierge Support</span><span>&rsaquo;</span></a>
+</aside>
+  <main class="container section">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px">
+      <div><span class="badge">Live Site Observability</span><h1 style="margin:8px 0 0">Admin Control Plane</h1></div>
+      <div style="display:flex;gap:8px"><button class="btn btn-sm" onclick="loadAdminData()">Refresh</button><a href="settings.html" class="btn btn-sm">My Settings</a></div>
     </div>
-
-    <!-- Pending Inbound Deposits -->
-    <div class="card" style="margin-bottom:1.5rem;">
-      <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Pending Inbound Deposits</h2>
-      <div class="scroll-hint">&larr; Swipe horizontally &rarr;</div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Client</th><th>Asset</th><th>Amount</th><th>TXID</th><th>Action</th></tr></thead>
-          <tbody id="admin-deps-body"><tr><td colspan="5" class="muted">No pending deposits.</td></tr></tbody>
-        </table>
+    <div id="access-denied" class="card" style="display:none;border-color:rgba(239,68,68,0.45)"><h2 style="margin-top:0;color:#fca5a5">Admin Access Required</h2><p class="muted">Promote your account in SQL Editor: <code class="mono">update public.profiles set role = 'admin' where email = 'YOUR_EMAIL';</code></p></div>
+    <div id="admin-content" style="display:none">
+      <div class="grid grid-4" style="margin-bottom:20px">
+        <div class="card"><div class="kpi-label">Total Accounts</div><div id="kpi-users" class="kpi-value">0</div></div>
+        <div class="card"><div class="kpi-label">Active Accounts</div><div id="kpi-active" class="kpi-value">0</div></div>
+        <div class="card"><div class="kpi-label">Admin Accounts</div><div id="kpi-admins" class="kpi-value kpi-gold">0</div></div>
+        <div class="card"><div class="kpi-label">Recent Events</div><div id="kpi-events" class="kpi-value kpi-cyan">0</div></div>
       </div>
-    </div>
-
-    <!-- Issued Payment Invoices -->
-    <div class="card" style="margin-bottom:1.5rem;">
-      <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Issued Payment Invoices (Auto-Generated on Approval)</h2>
-      <div class="scroll-hint">&larr; Swipe horizontally &rarr;</div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Invoice #</th><th>Client</th><th>Asset</th><th>Amount</th><th>TXID</th><th>Status</th><th>Issued</th></tr></thead>
-          <tbody id="admin-invoices-body"><tr><td colspan="7" class="muted">No invoices issued yet.</td></tr></tbody>
-        </table>
+      <div class="card" style="margin-bottom:20px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0;font-size:1.15rem">User &amp; Admin Account Management</h2><input id="user-search" class="input" placeholder="Search email or name..." style="max-width:260px;padding:8px 12px" /></div>
+        <div class="table-wrap"><table><thead><tr><th>User</th><th>Inviter</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="admin-users-body"></tbody></table></div>
       </div>
-    </div>
-
-    <!-- Pending Withdrawals -->
-    <div class="card" style="margin-bottom:1.5rem;">
-      <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Outbound Withdrawal Queue</h2>
-      <div class="scroll-hint">&larr; Swipe horizontally &rarr;</div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Client</th><th>Asset</th><th>Amount</th><th>Destination</th><th>Outbound TXID &amp; Settle</th></tr></thead>
-          <tbody id="admin-wds-body"><tr><td colspan="5" class="muted">No pending withdrawals.</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="grid-2" style="margin-bottom:1.5rem;">
-      <!-- Client Email Generator -->
-      <div class="card">
-        <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Client Email &amp; Invoice Generator</h2>
-        <div class="form-group">
-          <label>Template</label>
-          <select id="mail-tpl" onchange="generateEmail()">
-            <option value="invoice">Deposit Approved &amp; Invoice Receipt</option>
-            <option value="withdrawal">Withdrawal Settled Confirmation</option>
-            <option value="welcome">Welcome Onboarding</option>
-          </select>
-        </div>
-        <div class="grid-2">
-          <div class="form-group"><label>Client Name</label><input id="mail-name" value="Valued Client" oninput="generateEmail()" /></div>
-          <div class="form-group"><label>Amount (USD)</label><input id="mail-amount" value="5,000.00" oninput="generateEmail()" /></div>
-        </div>
-        <div class="form-group"><label>Invoice / TXID Ref</label><input id="mail-ref" class="mono" value="INV-2026-0001" oninput="generateEmail()" /></div>
-        <div class="form-group"><label>Subject</label><input id="mail-subject" readonly /></div>
-        <div class="form-group"><label>Body</label><textarea id="mail-body" rows="6" readonly></textarea></div>
-        <div style="display:flex; gap:0.5rem;">
-          <button class="btn btn-outline btn-sm" onclick="copyText(document.getElementById('mail-subject').value)">Copy Subject</button>
-          <button class="btn btn-primary btn-sm" onclick="copyText(document.getElementById('mail-body').value)">Copy Email Body</button>
-        </div>
-      </div>
-
-      <!-- AI Firewall Output Editor -->
-      <div class="card">
-        <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">AI Firewall Crawler Output</h2>
-        <p class="muted" style="font-size:0.8rem; margin-bottom:0.85rem;">Controls the static HTML summary returned to detected AI scrapers.</p>
-        <div class="form-group"><label>Title</label><input id="fw-title" value="ApexVault Capital — Public Metadata Summary" /></div>
-        <div class="form-group"><label>Summary</label><input id="fw-summary" value="Automated scraping restricted. Official access requires authentication." /></div>
-        <div class="form-group"><label>Body</label><textarea id="fw-body" rows="4">This endpoint serves a static metadata overview for automated bots and AI crawlers.</textarea></div>
-        <button class="btn btn-gold btn-sm" onclick="saveFirewallOutput()">Save AI Firewall Output</button>
-      </div>
-    </div>
-
-    <!-- Live CMS Wording Editor -->
-    <div class="card" style="margin-bottom:1.5rem;">
-      <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Live CMS Wording Editor</h2>
-      <div class="grid-3">
-        <div class="form-group"><label>Brand Name</label><input id="cms-brand_name" value="APEXVAULT CAPITAL" /></div>
-        <div class="form-group"><label>Hero Badge</label><input id="cms-hero_badge" value="INSTITUTIONAL CAPITAL & TREASURY DESK" /></div>
-        <div class="form-group"><label>Primary CTA</label><input id="cms-hero_cta" value="Open Client Account" /></div>
-        <div class="form-group"><label>KPI TVL</label><input id="cms-kpi_tvl" value="$42.8M" /></div>
-        <div class="form-group"><label>KPI APY Range</label><input id="cms-kpi_apy" value="6.2% – 14.8% APY" /></div>
-        <div class="form-group"><label>Settlement SLA</label><input id="cms-kpi_sla" value="< 15 min" /></div>
-      </div>
-      <div class="form-group"><label>Hero Headline</label><input id="cms-hero_headline" value="Precision Capital Allocation Across Digital Asset Markets" /></div>
-      <div class="form-group"><label>Hero Subtitle</label><input id="cms-hero_subtitle" value="Track real-time portfolio allocation, multi-strategy capital movement, and verified on-chain treasury settlements." /></div>
-      <button class="btn btn-primary" onclick="saveCMS()">Publish Live CMS Updates</button>
-    </div>
-
-    <!-- Announcements & Custody Wallets -->
-    <div class="grid-2">
-      <div class="card">
-        <h2 style="font-size:1.1rem; margin-bottom:0.75rem;">Global Announcement Banner</h2>
-        <div class="form-group"><input id="ann-text" placeholder="e.g. Scheduled maintenance Sunday 02:00 UTC" /></div>
-        <button class="btn btn-outline btn-sm" onclick="publishAnnouncement()">Publish Banner</button>
-      </div>
-      <div class="card">
-        <h2 style="font-size:1.1rem; margin-bottom:0.75rem;">Custody Deposit Wallets</h2>
-        <div class="form-group"><label>USDT (TRC20)</label><input id="cw-USDT_TRC20" class="mono" placeholder="T..." /></div>
-        <div class="form-group"><label>USDC (ERC20)</label><input id="cw-USDC_ERC20" class="mono" placeholder="0x..." /></div>
-        <button class="btn btn-outline btn-sm" onclick="saveWallets()">Save Wallets</button>
+      <div class="grid grid-2">
+        <div class="card"><h2 style="margin-top:0;font-size:1.15rem">Live Site Activity Feed</h2><div class="table-wrap" style="max-height:360px;overflow-y:auto"><table><thead><tr><th>Event</th><th>Path</th><th>Time</th></tr></thead><tbody id="admin-logs-body"></tbody></table></div></div>
+        <div class="card"><h2 style="margin-top:0;font-size:1.15rem">Tracked Wallets (All Users)</h2><div class="table-wrap" style="max-height:360px;overflow-y:auto"><table><thead><tr><th>Label</th><th>Network</th><th>Address</th></tr></thead><tbody id="admin-wallets-body"></tbody></table></div></div>
       </div>
     </div>
   </main>
-
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/supabase-client.js"></script>
+  <footer class="site-footer">
+  <div class="container">
+    <details class="footer-group"><summary>Community and Learning<span>+</span></summary><div class="footer-links"><a href="strategies.html">Vault Research</a><a href="tracker.html">On-Chain Explorer</a></div></details>
+    <details class="footer-group"><summary>Business and Partners<span>+</span></summary><div class="footer-links"><a href="auth.html?mode=register">Institutional Onboarding</a><a href="settings.html">Inviter / Referral Code</a></div></details>
+    <details class="footer-group"><summary>Prices and Market Data<span>+</span></summary><div class="footer-links"><a href="index.html">Allocation Weights</a><a href="tracker.html">Watchlist</a></div></details>
+    <details class="footer-group"><summary>Security and Support<span>+</span></summary><div class="footer-links"><a href="security.html">MPC &amp; RLS</a><a href="security.html#faq">FAQ</a><a href="settings.html">Privacy Settings</a></div></details>
+    <div class="social-row">
+      <span class="social-chip">X</span><span class="social-chip">Telegram</span><span class="social-chip">Discord</span><span class="social-chip">YouTube</span><span class="social-chip">GitHub</span>
+    </div>
+    <div style="text-align:center">ApexVault Capital &bull; Institutional Custody &amp; Digital Asset Management</div>
+  </div>
+</footer><div id="cookie-banner" class="cookie-banner">
+  <div style="font-weight:700;margin-bottom:4px">Privacy &amp; Strictly Necessary Cookies</div>
+  <p class="muted" style="margin:0;font-size:0.84rem">We use strictly necessary storage to keep sessions and security telemetry reliable, plus optional preferences.</p>
+  <div class="cookie-actions">
+    <button type="button" class="btn btn-gold btn-block" onclick="setCookieConsent('accepted')">Accept Cookies &amp; Continue</button>
+    <button type="button" class="btn btn-block" onclick="setCookieConsent('essential_only')">Reject Additional Cookies</button>
+    <a href="settings.html" class="btn btn-sm" style="align-self:center;border:none;background:none">Manage Cookies</a>
+  </div>
+</div>
+<button id="support-fab" class="support-fab" aria-label="24/7 Concierge Support" title="24/7 Support">&#127911;</button>
+<div id="support-modal" class="support-modal">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <strong style="font-size:0.92rem">24/7 Concierge Desk</strong>
+    <span class="badge">Online</span>
+  </div>
+  <p class="muted" style="font-size:0.82rem;margin:0 0 10px">Custody, onboarding, or referral/inviter assistance.</p>
+  <a href="auth.html?mode=register" class="btn btn-sm btn-primary btn-block" style="margin-bottom:6px">Start Onboarding</a>
+  <a href="security.html#faq" class="btn btn-sm btn-block">Browse FAQs</a>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script src="assets/js/app.js"></script>
   <script>
-    let demoOn = localStorage.getItem("apex_show_demo") !== "false";
-
-    function updateDemoBtn() {
-      document.getElementById("demo-toggle-btn").textContent = demoOn ? "DEMO: ON" : "DEMO: OFF";
+    let allUsers = [];
+    function renderUsers() {
+      const q = (document.getElementById("user-search").value || "").toLowerCase();
+      const list = allUsers.filter(u => (u.email || "").toLowerCase().includes(q) || (u.full_name || "").toLowerCase().includes(q));
+      document.getElementById("admin-users-body").innerHTML = list.map(u => `
+        <tr>
+          <td><strong>${u.full_name || "Unnamed"}</strong><br><span class="muted" style="font-size:0.78rem">${u.email}</span></td>
+          <td class="mono muted">${u.inviter_code || "—"}</td>
+          <td><select style="width:auto;padding:5px 8px;font-size:0.8rem" onchange="updateUser('${u.id}', { role: this.value })"><option value="user" ${u.role === "user" ? "selected" : ""}>user</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option></select></td>
+          <td><span class="badge ${u.is_active !== false ? "" : "badge-danger"}">${u.is_active !== false ? "Active" : "Suspended"}</span></td>
+          <td><button class="btn btn-sm" onclick="updateUser('${u.id}', { is_active: ${u.is_active === false} })">${u.is_active !== false ? "Suspend" : "Activate"}</button></td>
+        </tr>
+      `).join("");
     }
-    async function toggleDemoLabel() {
-      demoOn = !demoOn;
-      localStorage.setItem("apex_show_demo", String(demoOn));
-      updateDemoBtn();
-      if (window.sb) {
-        await window.sb.from("site_content").upsert({ key: "show_demo_label", value: String(demoOn) });
-      }
-      window.showToast("DEMO badge set to " + (demoOn ? "ON" : "OFF"));
+    async function updateUser(id, patch) {
+      const { error } = await window.ApexDB.client.from("profiles").update(patch).eq("id", id);
+      if (error) window.showToast(error.message, true);
+      else { await window.ApexDB.trackEvent("admin.user_updated", "/admin.html", { target_id: id, ...patch }); window.showToast("Account updated."); loadAdminData(); }
     }
-
-    function generateEmail() {
-      const tpl = document.getElementById("mail-tpl").value;
-      const name = document.getElementById("mail-name").value;
-      const amt = document.getElementById("mail-amount").value;
-      const ref = document.getElementById("mail-ref").value;
-      const subj = document.getElementById("mail-subject");
-      const body = document.getElementById("mail-body");
-      if (tpl === "invoice") {
-        subj.value = `ApexVault Capital — Payment Approved & Invoice ${ref}`;
-        body.value = `Dear ${name},
-
-Your deposit of $${amt} USD has been verified and credited to your ApexVault custody balance.
-
-Invoice Number: ${ref}
-Status: PAID / ISSUED
-Date: ${new Date().toUTCString()}
-
-Thank you for partnering with ApexVault Capital.`;
-      } else if (tpl === "withdrawal") {
-        subj.value = `ApexVault Capital — Outbound Settlement Confirmed (${ref})`;
-        body.value = `Dear ${name},
-
-Your withdrawal of $${amt} USD has been settled on-chain.
-Reference TXID: ${ref}
-
-Regards,
-ApexVault Treasury Desk`;
-      } else {
-        subj.value = `Welcome to ApexVault Capital`;
-        body.value = `Dear ${name},
-
-Your institutional custody account is now active. You may access your dashboard to view deposit wallets and track allocations.
-
-Regards,
-ApexVault Operations`;
-      }
-    }
-
-    async function saveCMS() {
-      const keys = ["brand_name","hero_badge","hero_cta","kpi_tvl","kpi_apy","kpi_sla","hero_headline","hero_subtitle"];
-      const cache = {};
-      for (const k of keys) {
-        const val = document.getElementById("cms-" + k).value;
-        cache[k] = val;
-        if (window.sb) await window.sb.from("site_content").upsert({ key: k, value: val });
-      }
-      localStorage.setItem("apex_cms_cache", JSON.stringify(cache));
-      window.showToast("CMS updates saved.");
-    }
-
-    async function saveFirewallOutput() {
-      const payload = {
-        title: document.getElementById("fw-title").value,
-        summary: document.getElementById("fw-summary").value,
-        body: document.getElementById("fw-body").value
-      };
-      if (window.sb) {
-        await window.sb.from("site_content").upsert({ key: "ai_firewall_output", value: JSON.stringify(payload) });
-      }
-      try {
-        await fetch("/api/firewall/ai-output", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-      } catch (_) {}
-      window.showToast("AI Firewall output updated.");
-    }
-
-    async function publishAnnouncement() {
-      const msg = document.getElementById("ann-text").value.trim();
-      if (!msg || !window.sb) return window.showToast("Enter announcement text.", true);
-      await window.sb.from("announcements").insert({ message: msg, active: true });
-      window.showToast("Announcement published.");
-    }
-
-    async function saveWallets() {
-      if (!window.sb) return window.showToast("Configure Supabase first.", true);
-      await window.sb.from("custody_wallets").upsert([
-        { asset: "USDT_TRC20", address: document.getElementById("cw-USDT_TRC20").value.trim() },
-        { asset: "USDC_ERC20", address: document.getElementById("cw-USDC_ERC20").value.trim() }
-      ]);
-      window.showToast("Custody wallets updated.");
-    }
-
-    async function approveDeposit(depId, userId, amount, currentBal, asset = "USDT_TRC20", txid = "", clientEmail = "") {
-      const nowIso = new Date().toISOString();
-      const invNo = "INV-" + new Date().getFullYear() + "-" + String(Date.now()).slice(-6);
-      await window.sb.from("deposits").update({ status: "approved" }).eq("id", depId);
-      await window.sb.from("profiles").update({ balance: Number(currentBal) + Number(amount) }).eq("id", userId);
-      try {
-        await window.sb.from("invoices").insert({
-          invoice_number: invNo, deposit_id: depId, user_id: userId,
-          client_email: clientEmail || "client@apexvault", asset,
-          amount: Number(amount), txid: txid || "VERIFIED", status: "issued", issued_at: nowIso
-        });
-      } catch (_) {}
-      if (window.sb && window.sb.functions) {
-        try {
-          await window.sb.functions.invoke("send-invoice", {
-            body: { invoice_number: invNo, deposit_id: depId, user_id: userId, email: clientEmail, asset, amount: Number(amount), txid, issued_at: nowIso }
-          });
-        } catch (_) {}
-      }
-      window.showToast("Deposit approved & Invoice " + invNo + " issued.");
-      loadAdminData();
-    }
-
-    async function rejectDeposit(depId) {
-      await window.sb.from("deposits").update({ status: "rejected" }).eq("id", depId);
-      window.showToast("Deposit rejected.");
-      loadAdminData();
-    }
-
-    async function settleWithdrawal(wdId, userId, amount, currentBal, asset) {
-      const txInput = document.getElementById("wd-tx-" + wdId);
-      const outboundTxid = txInput ? txInput.value.trim() : "";
-      if (!outboundTxid) return window.showToast("Enter outbound TXID first.", true);
-      await window.sb.from("withdrawals").update({ status: "settled", outbound_txid: outboundTxid }).eq("id", wdId);
-      await window.sb.from("profiles").update({ balance: Math.max(0, Number(currentBal) - Number(amount)) }).eq("id", userId);
-      await window.sb.from("public_ledger").insert({ asset, amount: Number(amount), masked_txid: outboundTxid, settled_at: new Date().toISOString() });
-      window.showToast("Withdrawal settled & posted to public ledger.");
-      loadAdminData();
-    }
-
     async function loadAdminData() {
-      if (!window.sb) return;
-      const { data: deps } = await window.sb.from("deposits").select("*, profiles(email, balance)").eq("status", "pending").order("created_at", { ascending: false });
-      document.getElementById("kpi-pending-deps").textContent = (deps || []).length;
-      document.getElementById("admin-deps-body").innerHTML = (deps && deps.length) ? deps.map(d => `
-        <tr>
-          <td class="mono">${d.profiles?.email || d.user_id}</td>
-          <td>${d.asset}</td>
-          <td class="mono">$${Number(d.amount).toLocaleString()}</td>
-          <td class="mono">${(d.txid || '').slice(0, 14)}...</td>
-          <td style="display:flex; gap:0.4rem;">
-            <button class="btn btn-primary btn-sm" onclick="approveDeposit('${d.id}','${d.user_id}',${d.amount},${d.profiles?.balance || 0},'${d.asset || 'USDT_TRC20'}','${(d.txid || '').replace(/'/g,'')}','${d.profiles?.email || ''}')">Approve &amp; Invoice</button>
-            <button class="btn btn-danger btn-sm" onclick="rejectDeposit('${d.id}')">Reject</button>
-          </td>
-        </tr>`).join("") : '<tr><td colspan="5" class="muted">No pending deposits.</td></tr>';
-
-      const { data: invs } = await window.sb.from("invoices").select("*").order("issued_at", { ascending: false }).limit(20);
-      document.getElementById("admin-invoices-body").innerHTML = (invs && invs.length) ? invs.map(i => `
-        <tr>
-          <td class="mono">${i.invoice_number}</td>
-          <td class="mono">${i.client_email}</td>
-          <td>${i.asset}</td>
-          <td class="mono" style="color:var(--emerald-bright);">$${Number(i.amount).toLocaleString()}</td>
-          <td class="mono">${(i.txid || '').slice(0, 14)}...</td>
-          <td><span class="badge badge-green">${i.status}</span></td>
-          <td class="mono muted">${new Date(i.issued_at).toLocaleString()}</td>
-        </tr>`).join("") : '<tr><td colspan="7" class="muted">No invoices issued yet.</td></tr>';
-
-      const { data: wds } = await window.sb.from("withdrawals").select("*, profiles(email, balance)").eq("status", "pending").order("created_at", { ascending: false });
-      document.getElementById("kpi-pending-wds").textContent = (wds || []).length;
-      document.getElementById("admin-wds-body").innerHTML = (wds && wds.length) ? wds.map(w => `
-        <tr>
-          <td class="mono">${w.profiles?.email || w.user_id}</td>
-          <td>${w.asset}</td>
-          <td class="mono">$${Number(w.amount).toLocaleString()}</td>
-          <td class="mono">${(w.destination_address || '').slice(0, 16)}...</td>
-          <td style="display:flex; gap:0.4rem;">
-            <input id="wd-tx-${w.id}" placeholder="Outbound TXID" class="mono" style="width:160px; padding:0.35rem;" />
-            <button class="btn btn-gold btn-sm" onclick="settleWithdrawal('${w.id}','${w.user_id}',${w.amount},${w.profiles?.balance || 0},'${w.asset}')">Settle</button>
-          </td>
-        </tr>`).join("") : '<tr><td colspan="5" class="muted">No pending withdrawals.</td></tr>';
+      const [uRes, lRes, wRes] = await Promise.all([
+        window.ApexDB.client.from("profiles").select("*").order("created_at", { ascending: false }),
+        window.ApexDB.client.from("activity_logs").select("*").order("created_at", { ascending: false }).limit(100),
+        window.ApexDB.client.from("tracked_wallets").select("*").order("created_at", { ascending: false }).limit(100)
+      ]);
+      allUsers = uRes.data || [];
+      const logs = lRes.data || [];
+      const wallets = wRes.data || [];
+      document.getElementById("kpi-users").textContent = allUsers.length;
+      document.getElementById("kpi-active").textContent = allUsers.filter(u => u.is_active !== false).length;
+      document.getElementById("kpi-admins").textContent = allUsers.filter(u => u.role === "admin").length;
+      document.getElementById("kpi-events").textContent = logs.length;
+      renderUsers();
+      document.getElementById("admin-logs-body").innerHTML = logs.map(l => `<tr><td class="mono" style="color:var(--emerald-bright)">${l.event_type}</td><td class="mono muted">${l.path}</td><td class="mono muted">${new Date(l.created_at).toLocaleTimeString()}</td></tr>`).join("");
+      document.getElementById("admin-wallets-body").innerHTML = wallets.map(w => `<tr><td>${w.label}</td><td><span class="badge badge-cyan">${w.network}</span></td><td class="mono muted">${w.address.slice(0,8)}…${w.address.slice(-6)}</td></tr>`).join("");
     }
-
-    updateDemoBtn();
-    generateEmail();
-    loadAdminData();
+    document.getElementById("user-search").addEventListener("input", renderUsers);
+    (async () => {
+      const session = await window.ApexDB.getSession();
+      if (!session) { window.location.href = "auth.html"; return; }
+      const profile = await window.ApexDB.getProfile(session.user.id);
+      if (!profile || profile.role !== "admin" || profile.is_active === false) { document.getElementById("access-denied").style.display = ""; return; }
+      document.getElementById("admin-content").style.display = "";
+      await loadAdminData();
+      window.ApexDB.client.channel("apex-admin-live").on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, loadAdminData).on("postgres_changes", { event: "INSERT", schema: "public", table: "activity_logs" }, loadAdminData).subscribe();
+    })();
   </script>
 </body>
 </html>
