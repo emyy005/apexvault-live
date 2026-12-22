@@ -4,8 +4,18 @@
 <section class="section">
   <div class="container">
     <h1 style="margin-bottom:6px;">👑 Hidden Admin Control Plane</h1>
-    <p class="muted" style="margin-bottom:18px;">Complete management: per-crypto wallets, deposits, withdrawals, user balances, KYC, strategies, testimonials, announcements &amp; live chat.</p>
+    <p class="muted" style="margin-bottom:18px;">Complete management: live ZIP auto-updater, per-crypto wallets, deposits, withdrawals, user balances, KYC, strategies, testimonials, announcements &amp; live chat.</p>
     {% if msg %}<div class="alert alert-ok">{{ msg }}</div>{% endif %}
+
+    <!-- One-Click ZIP Auto-Updater -->
+    <div class="panel" style="margin-bottom:20px;border-color:var(--gold);">
+      <h3 style="margin-bottom:8px;color:var(--gold);">🚀 One-Click Live Site Auto-Updater (Push ZIP)</h3>
+      <p class="muted" style="font-size:0.86rem;margin-bottom:12px;">Upload a new site <code>.zip</code> file here to automatically update all templates, CSS, JS, and backend files while <strong>preserving your live SQLite database</strong>.</p>
+      <form method="post" action="/admin/update-site-zip" enctype="multipart/form-data" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input class="input" type="file" name="site_zip" accept=".zip" required style="flex:1;min-width:220px;" />
+        <button type="submit" class="btn btn-gold">Upload &amp; Auto-Update Site</button>
+      </form>
+    </div>
 
     <!-- Per-Crypto Wallet Manager (7 individual cards) -->
     <div class="panel" style="margin-bottom:20px;">

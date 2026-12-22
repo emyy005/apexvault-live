@@ -1,14 +1,17 @@
 import hashlib
 import hmac
+import io
 import json
 import os
 import secrets
+import shutil
 import sqlite3
+import zipfile
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from fastapi import Cookie, FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi import Cookie, FastAPI, File, Form, Request, UploadFile
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -402,7 +405,7 @@ async def auth_logout(apex_session: Optional[str] = Cookie(default=None)):
     resp.delete_cookie("apex_session")
     return resp
 
-# ----------------- Dashboard (Deposits, Growth, Withdrawals, Invoices, Live Chat) -----------------
+# ----------------- Dashboard -----------------
 @app.get("/dashboard", response_class=HTMLResponse)
 async def dashboard_page(request: Request, msg: str = "", welcome: str = "", apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
@@ -421,7 +424,6 @@ async def dashboard_page(request: Request, msg: str = "", welcome: str = "", ape
         "daily_est": round(bal * 0.0022, 2),
         "monthly_est": round(bal * 0.068, 2),
         "yearly_est": round(bal * 0.85, 2),
-        "series_30d": [round(bal * (1 + i * 0.006), 2) for i in range(1, 13)] if bal > 0 else [0] * 12,
     }
     return templates.TemplateResponse("dashboard.html", base_ctx(request, user, "dashboard", wallets=wallets, strategies=strats, deposits=deposits, withdrawals=withdrawals, invoices=invoices, chats=chats, growth=growth, msg=msg, welcome=welcome))
 
@@ -514,6 +516,34 @@ async def admin_page(request: Request, msg: str = "", apex_session: Optional[str
     conn.close()
     return templates.TemplateResponse("admin.html", base_ctx(request, user, "admin", users=users, deposits=deposits, withdrawals=withdrawals, wallets=wallets, strategies=strats, testimonials=testims, chats=chats, logs=logs, msg=msg))
 
+@app.post("/admin/update-site-zip")
+async def admin_update_site_zip(site_zip: UploadFile = File(...), apex_session: Optional[str] = Cookie(default=None)):
+    user = get_current_user(apex_session)
+    if not user or user["role"] != "admin":
+        return RedirectResponse("/", status_code=303)
+    if not site_zip.filename or not site_zip.filename.lower().endswith(".zip"):
+        return RedirectResponse("/admin?msg=Please+upload+a+valid+.zip+file.", status_code=303)
+    data = await site_zip.read()
+    updated_count = 0
+    try:
+        with zipfile.ZipFile(io.BytesIO(data), "r") as zf:
+            for member in zf.namelist():
+                parts = member.split("/", 1)
+                rel_path = parts[1] if len(parts) > 1 else parts[0]
+                if not rel_path or rel_path.endswith("/") or ".." in rel_path:
+                    continue
+                if rel_path.endswith("apexvault.db"):
+                    continue
+                dest = os.path.join(BASE_DIR, rel_path)
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                with zf.open(member) as src, open(dest, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                updated_count += 1
+    except Exception as e:
+        return RedirectResponse(f"/admin?msg=ZIP+update+failed:+{str(e)}", status_code=303)
+    log_event(user["id"], "admin.site_zip_updated", "/admin", {"files_updated": updated_count})
+    return RedirectResponse(f"/admin?msg=Auto-updated+{updated_count}+site+files+from+ZIP.+Live+database+preserved!", status_code=303)
+
 @app.post("/admin/deposit/{dep_id}/approve")
 async def admin_approve_deposit(dep_id: int, apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
@@ -596,17 +626,6 @@ async def admin_update_wallet(asset: str = Form(...), network: str = Form(...), 
     log_event(user["id"], "admin.wallet_updated", "/admin", {"asset": asset})
     return RedirectResponse(f"/admin?msg=Updated+{asset}+wallet+successfully.", status_code=303)
 
-@app.post("/admin/strategy/{strat_id}/update")
-async def admin_update_strategy(strat_id: int, apy_range: str = Form(...), min_allocation: float = Form(...), apex_session: Optional[str] = Cookie(default=None)):
-    user = get_current_user(apex_session)
-    if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
-    conn = get_db()
-    conn.execute("UPDATE strategies SET apy_range = ?, min_allocation = ? WHERE id = ?", (apy_range.strip(), float(min_allocation), strat_id))
-    conn.commit()
-    conn.close()
-    return RedirectResponse("/admin?msg=Strategy+updated.", status_code=303)
-
 @app.post("/admin/testimonial/add")
 async def admin_add_testimonial(author: str = Form(...), location: str = Form(...), amount_withdrawn: str = Form(...), quote: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
@@ -617,17 +636,6 @@ async def admin_add_testimonial(author: str = Form(...), location: str = Form(..
     conn.commit()
     conn.close()
     return RedirectResponse("/admin?msg=Testimonial+added.", status_code=303)
-
-@app.post("/admin/testimonial/{tid}/delete")
-async def admin_del_testimonial(tid: int, apex_session: Optional[str] = Cookie(default=None)):
-    user = get_current_user(apex_session)
-    if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
-    conn = get_db()
-    conn.execute("DELETE FROM testimonials WHERE id = ?", (tid,))
-    conn.commit()
-    conn.close()
-    return RedirectResponse("/admin?msg=Testimonial+removed.", status_code=303)
 
 @app.post("/admin/chat/reply")
 async def admin_chat_reply(target_user_id: int = Form(...), message: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):

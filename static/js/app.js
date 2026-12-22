@@ -1,19 +1,13 @@
 (function () {
-  window.showToast = function (msg, isErr) {
+  window.showToast = function (msg) {
     let el = document.getElementById("apex-toast");
     if (!el) { el = document.createElement("div"); el.id = "apex-toast"; document.body.appendChild(el); }
     el.textContent = msg;
-    el.className = "toast show" + (isErr ? " error" : "");
+    el.className = "toast show";
     clearTimeout(el._t);
     el._t = setTimeout(() => el.classList.remove("show"), 3500);
   };
-  window.setApexTheme = function (mode) {
-    const isLight = mode === "light";
-    document.body.classList.toggle("light-theme", isLight);
-    localStorage.setItem("apex_theme", isLight ? "light" : "dark");
-  };
   document.addEventListener("DOMContentLoaded", () => {
-    window.setApexTheme(localStorage.getItem("apex_theme") || "dark");
     const openBtn = document.getElementById("menu-btn");
     const closeBtn = document.getElementById("drawer-close");
     const drawer = document.getElementById("apex-drawer");
