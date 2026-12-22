@@ -5,81 +5,112 @@
   <div class="container">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
       <div>
-        <h1>Welcome, {{ user.full_name or user.email }}</h1>
-        <p class="muted">{{ user.email }} • KYC: <span class="badge">{{ user.kyc_status }}</span></p>
+        <h1 style="margin:0;font-size:1.7rem;">Welcome, {{ user.full_name or user.email }}</h1>
+        <p class="muted" style="margin:4px 0 0;">{{ user.email }} • KYC: <span class="badge">{{ user.kyc_status }}</span></p>
       </div>
-      <a href="/settings" class="btn btn-sm">Settings</a>
+      <div style="display:flex;gap:8px;">
+        <a href="/settings" class="btn btn-sm">Settings</a>
+        {% if user.role == 'admin' %}<a href="/admin" class="btn btn-gold btn-sm">👑 Admin Desk</a>{% endif %}
+      </div>
     </div>
-    {% if welcome %}<div class="alert alert-ok">🎉 Account created! Fund your vault below to start growing your balance.</div>{% endif %}
+
+    {% if welcome %}<div class="alert alert-ok">🎉 Account ready! Select any of the 7 custody wallets below to submit a deposit.</div>{% endif %}
     {% if msg %}<div class="alert alert-ok">{{ msg }}</div>{% endif %}
 
-    <div class="kpi-grid" style="margin-bottom:20px;">
-      <div class="kpi-card"><div class="kpi-label">Active Balance</div><div class="kpi-val">${{ "{:,.2f}".format(user.balance_usd) }}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Est. Daily Growth</div><div class="kpi-val up">+${{ "{:,.2f}".format(growth.daily_est) }}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Est. Monthly Yield</div><div class="kpi-val up">+${{ "{:,.2f}".format(growth.monthly_est) }}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Projected 12M Balance</div><div class="kpi-val" style="color:var(--gold);">${{ "{:,.2f}".format(user.balance_usd + growth.yearly_est) }}</div></div>
+    <div class="grid grid-4" style="margin-bottom:20px;">
+      <div class="card"><div class="kpi-label">Vault Balance</div><div class="kpi-value">${{ "{:,.2f}".format(user.balance_usd) }}</div></div>
+      <div class="card"><div class="kpi-label">Est. Daily Growth</div><div class="kpi-value">+${{ "{:,.2f}".format(growth.daily_est) }}</div></div>
+      <div class="card"><div class="kpi-label">Est. Monthly Yield</div><div class="kpi-value">+${{ "{:,.2f}".format(growth.monthly_est) }}</div></div>
+      <div class="card"><div class="kpi-label">Projected 12M</div><div class="kpi-value kpi-gold">${{ "{:,.2f}".format(user.balance_usd + growth.yearly_est) }}</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3 style="margin-top:0;">📈 Money Growth Trajectory (12-Period Projection)</h3>
+      <div style="display:flex;align-items:flex-end;gap:8px;height:120px;padding-top:8px;">
+        {% set max_val = (growth.series_30d | max) if (growth.series_30d | max) > 0 else 100 %}
+        {% for pt in growth.series_30d %}
+        {% set pct = (pt / max_val * 100) if max_val > 0 else 10 %}
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;">
+          <div style="width:100%;height:{{ pct|round(1) }}%;min-height:8px;background:linear-gradient(180deg,var(--emerald),var(--cyan));border-radius:6px 6px 0 0;" title="${{ '{:,.2f}'.format(pt) }}"></div>
+          <span class="muted" style="font-size:0.68rem;margin-top:4px;">P{{ loop.index }}</span>
+        </div>
+        {% endfor %}
+      </div>
     </div>
 
     <div class="grid grid-2" style="margin-bottom:20px;">
-      <div class="panel">
-        <h3 style="margin-bottom:10px;">💳 Checkout &amp; Deposit (7 Crypto Rails)</h3>
+      <div class="card">
+        <h3 style="margin-top:0;">💳 Pay / Submit Deposit (7 Crypto Rails)</h3>
         {% for w in wallets %}
-        <div class="card" style="padding:10px;margin-bottom:8px;">
+        <div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--bg);">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong>{{ w.asset }} <span class="muted" style="font-size:0.78rem;">({{ w.network }})</span></strong>
-            <button class="btn btn-sm" type="button" onclick="navigator.clipboard.writeText('{{ w.address }}');showToast('Copied {{ w.asset }}');">Copy</button>
+            <strong>{{ w.asset }} <small class="muted">({{ w.network }})</small></strong>
+            <button type="button" class="btn btn-sm" onclick="navigator.clipboard.writeText('{{ w.address }}');showToast('Copied {{ w.asset }}');">Copy</button>
           </div>
-          <div class="mono muted" style="font-size:0.76rem;word-break:break-all;margin-top:4px;">{{ w.address }}</div>
-          {% if w.memo %}<div class="mono" style="font-size:0.72rem;color:var(--gold);">Memo/Tag: {{ w.memo }}</div>{% endif %}
+          <div class="mono muted" style="font-size:0.78rem;word-break:break-all;margin-top:4px;">{{ w.address }}</div>
+          {% if w.memo %}<div class="mono" style="font-size:0.75rem;color:var(--gold);">Memo/Tag: {{ w.memo }}</div>{% endif %}
         </div>
         {% endfor %}
         <form method="post" action="/dashboard/deposit" style="margin-top:12px;">
-          <div class="form-group"><label class="label">Asset</label><select name="asset">{% for w in wallets %}<option value="{{ w.asset }}">{{ w.asset }}</option>{% endfor %}</select></div>
-          <div class="form-group"><label class="label">Amount (USD)</label><input class="input" type="number" step="0.01" name="amount_usd" required /></div>
-          <div class="form-group"><label class="label">Strategy</label><select name="strategy_id">{% for s in strategies %}<option value="{{ s.id }}">{{ s.name }} ({{ s.apy_range }})</option>{% endfor %}</select></div>
-          <div class="form-group"><label class="label">Transaction Hash / TXID</label><input class="input" type="text" name="txid" required /></div>
+          <div class="field"><label>Asset</label><select name="asset">{% for w in wallets %}<option value="{{ w.asset }}">{{ w.asset }}</option>{% endfor %}</select></div>
+          <div class="field"><label>Amount (USD)</label><input class="input" type="number" step="0.01" min="1" name="amount_usd" required placeholder="1000.00" /></div>
+          <div class="field"><label>Strategy</label><select name="strategy_id">{% for s in strategies %}<option value="{{ s.id }}">{{ s.name }} ({{ s.apy_range }})</option>{% endfor %}</select></div>
+          <div class="field"><label>Transaction Hash / TXID</label><input class="input" type="text" name="txid" required placeholder="0x... or T... or bc1..." /></div>
           <button type="submit" class="btn btn-gold btn-block">Submit Payment Proof</button>
         </form>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:18px;">
-        <div class="panel">
-          <h3 style="margin-bottom:10px;">💸 Request Withdrawal</h3>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <h3 style="margin-top:0;">💸 Request Withdrawal</h3>
           <form method="post" action="/dashboard/withdraw">
-            <div class="form-group"><label class="label">Asset</label><select name="asset">{% for w in wallets %}<option value="{{ w.asset }}">{{ w.asset }}</option>{% endfor %}</select></div>
-            <div class="form-group"><label class="label">Amount (USD)</label><input class="input" type="number" step="0.01" name="amount_usd" required /></div>
-            <div class="form-group"><label class="label">Destination Wallet</label><input class="input" type="text" name="destination_address" required /></div>
-            <button type="submit" class="btn btn-primary btn-block">Submit Withdrawal</button>
+            <div class="field"><label>Asset</label><select name="asset">{% for w in wallets %}<option value="{{ w.asset }}">{{ w.asset }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Amount (USD) — Avail: ${{ "{:,.2f}".format(user.balance_usd) }}</label><input class="input" type="number" step="0.01" min="1" name="amount_usd" required /></div>
+            <div class="field"><label>Destination Wallet</label><input class="input" type="text" name="destination_address" required /></div>
+            <button type="submit" class="btn btn-primary btn-block">Request Withdrawal</button>
           </form>
         </div>
 
-        <div class="panel" id="chat">
-          <h3 style="margin-bottom:10px;">💬 Live Treasury Support Chat</h3>
-          <div class="chat-box">
-            {% for c in chats %}
-            <div class="chat-msg {{ 'chat-user' if c.sender_role == 'user' else 'chat-admin' }}">
-              <strong>{{ 'You' if c.sender_role == 'user' else 'Treasury Desk' }}:</strong> {{ c.message }}
-              <div class="muted" style="font-size:0.68rem;margin-top:3px;">{{ c.created_at }}</div>
+        <div class="card">
+          <h3 style="margin-top:0;">💬 Live Treasury Support Chat</h3>
+          <div style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--bg);margin-bottom:10px;">
+            {% for m in chats %}
+            <div style="margin-bottom:8px;text-align:{{ 'right' if m.sender_role == 'user' else 'left' }};">
+              <span class="badge {{ 'badge-gold' if m.sender_role == 'admin' else '' }}" style="text-transform:none;font-size:0.8rem;">
+                {{ 'Concierge' if m.sender_role == 'admin' else 'You' }}: {{ m.message }}
+              </span>
+              <div class="muted" style="font-size:0.68rem;">{{ m.created_at }}</div>
             </div>
             {% endfor %}
           </div>
           <form method="post" action="/dashboard/chat" style="display:flex;gap:8px;">
-            <input class="input" type="text" name="message" placeholder="Ask about your deposit or withdrawal..." required />
-            <button type="submit" class="btn btn-gold btn-sm">Send</button>
+            <input class="input" type="text" name="message" required placeholder="Type a message..." />
+            <button type="submit" class="btn btn-primary btn-sm">Send</button>
           </form>
         </div>
       </div>
     </div>
 
-    <div class="panel">
-      <h3 style="margin-bottom:10px;">🧾 Verified Invoices</h3>
-      <div class="table-wrap">
+    <div class="grid grid-2">
+      <div class="card table-wrap">
+        <h3 style="margin-top:0;">Deposit History</h3>
         <table>
-          <thead><tr><th>Invoice #</th><th>Asset</th><th>Amount</th><th>Status</th><th>Issued</th></tr></thead>
+          <thead><tr><th>ID</th><th>Asset</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for d in deposits %}
+            <tr><td class="mono">#{{ d.id }}</td><td>{{ d.asset }}</td><td>${{ "{:,.2f}".format(d.amount_usd) }}</td><td><span class="badge {{ '' if d.status == 'approved' else 'badge-pending' }}">{{ d.status }}</span></td></tr>
+            {% else %}<tr><td colspan="4" class="muted">No deposits yet.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card table-wrap">
+        <h3 style="margin-top:0;">Verified Invoices</h3>
+        <table>
+          <thead><tr><th>Invoice #</th><th>Asset</th><th>Amount</th><th>Issued</th></tr></thead>
           <tbody>
             {% for inv in invoices %}
-            <tr><td class="mono">{{ inv.invoice_number }}</td><td>{{ inv.asset }}</td><td>${{ "{:,.2f}".format(inv.amount_usd) }}</td><td><span class="badge">{{ inv.status }}</span></td><td class="muted">{{ inv.issued_at }}</td></tr>
-            {% else %}<tr><td colspan="5" class="muted">No invoices issued yet.</td></tr>{% endfor %}
+            <tr><td class="mono">{{ inv.invoice_number }}</td><td>{{ inv.asset }}</td><td>${{ "{:,.2f}".format(inv.amount_usd) }}</td><td class="muted">{{ inv.issued_at }}</td></tr>
+            {% else %}<tr><td colspan="4" class="muted">No invoices yet.</td></tr>{% endfor %}
           </tbody>
         </table>
       </div>

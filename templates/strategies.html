@@ -1,19 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Strategies — ApexVault Capital{% endblock %}
+{% block title %}Earn & Strategies — ApexVault Capital{% endblock %}
 {% block content %}
-<section class="section"><div class="container">
-  <h1 style="margin-bottom:16px;">Yield &amp; Custody Strategies</h1>
-  <div class="grid grid-3">
-    {% for s in strategies %}
-    <div class="card">
-      <span class="badge">{{ s.asset }} • {{ s.risk_tier }} Risk</span>
-      <h3 style="margin-top:10px;">{{ s.name }}</h3>
-      <div class="kpi-val" style="margin:8px 0;">{{ s.apy_range }}</div>
-      <p class="muted" style="font-size:0.88rem;">{{ s.description }}</p>
-      <p class="muted" style="font-size:0.8rem;margin-top:8px;">Lockup: {{ s.lockup_days }}d • Min: ${{ "{:,.0f}".format(s.min_allocation) }}</p>
-      <a href="/dashboard" class="btn btn-gold btn-sm" style="margin-top:10px;">Allocate Now</a>
+<section class="section">
+  <div class="container">
+    <h1>Institutional Yield &amp; Custody Strategies</h1>
+    <div class="grid grid-3" style="margin-top:16px;">
+      {% for s in strategies %}
+      <div class="card">
+        <span class="badge">{{ s.asset }} • {{ s.risk_tier }} Risk</span>
+        <h3>{{ s.name }}</h3>
+        <div class="kpi-value">{{ s.apy_range }}</div>
+        <p class="muted" style="font-size:0.9rem;">{{ s.description }}</p>
+        <p class="muted" style="font-size:0.82rem;">Lockup: {{ s.lockup_days }} days • Min: ${{ "{:,.0f}".format(s.min_allocation) }}</p>
+        <a href="/dashboard" class="btn btn-gold btn-sm">Allocate Now</a>
+      </div>
+      {% endfor %}
     </div>
-    {% endfor %}
   </div>
-</div></section>
+</section>
 {% endblock %}

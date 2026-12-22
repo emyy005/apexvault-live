@@ -1,17 +1,14 @@
 import hashlib
 import hmac
-import io
 import json
 import os
 import secrets
-import shutil
 import sqlite3
-import zipfile
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from fastapi import Cookie, FastAPI, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import Cookie, FastAPI, Form, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -19,7 +16,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "data", "apexvault.db")
 os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 
-app = FastAPI(title="ApexVault Capital — Anchorage, AK & Toronto, ON • 2026")
+app = FastAPI(title="ApexVault Capital — Complete Full-Stack v2")
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 
@@ -50,6 +47,11 @@ def get_db():
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
+def ensure_column(cur, table: str, column: str, col_def: str):
+    cols = [r[1] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()]
+    if column not in cols:
+        cur.execute(f"ALTER TABLE {table} ADD COLUMN {column} {col_def}")
+
 def init_db():
     conn = get_db()
     cur = conn.cursor()
@@ -61,7 +63,7 @@ def init_db():
         full_name TEXT NOT NULL DEFAULT '',
         role TEXT NOT NULL DEFAULT 'user',
         is_active INTEGER NOT NULL DEFAULT 1,
-        kyc_status TEXT NOT NULL DEFAULT 'pending',
+        kyc_status TEXT NOT NULL DEFAULT 'unverified',
         inviter_code TEXT NOT NULL DEFAULT '',
         balance_usd REAL NOT NULL DEFAULT 0.0,
         notifications INTEGER NOT NULL DEFAULT 1,
@@ -100,8 +102,7 @@ def init_db():
         txid TEXT NOT NULL,
         strategy_id INTEGER,
         status TEXT NOT NULL DEFAULT 'pending',
-        created_at TEXT NOT NULL,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS withdrawals (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -111,8 +112,7 @@ def init_db():
         destination_address TEXT NOT NULL,
         outbound_txid TEXT NOT NULL DEFAULT '',
         status TEXT NOT NULL DEFAULT 'pending',
-        created_at TEXT NOT NULL,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS invoices (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -141,26 +141,26 @@ def init_db():
         masked_txid TEXT NOT NULL,
         settled_at TEXT NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS testimonials (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        author TEXT NOT NULL,
-        location TEXT NOT NULL,
-        amount_withdrawn TEXT NOT NULL,
-        quote TEXT NOT NULL,
-        rating INTEGER NOT NULL DEFAULT 5,
-        created_at TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS chat_messages (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        sender_role TEXT NOT NULL,
-        message TEXT NOT NULL,
-        created_at TEXT NOT NULL
-    );
     CREATE TABLE IF NOT EXISTS announcements (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         message TEXT NOT NULL,
         active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS testimonials (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        author_name TEXT NOT NULL,
+        location TEXT NOT NULL,
+        profit_text TEXT NOT NULL,
+        quote TEXT NOT NULL,
+        rating INTEGER NOT NULL DEFAULT 5,
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS support_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        sender_role TEXT NOT NULL,
+        message TEXT NOT NULL,
         created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS activity_logs (
@@ -173,63 +173,73 @@ def init_db():
     );
     """)
 
+    # Non-destructive migrations for older DBs
+    ensure_column(cur, "users", "kyc_status", "TEXT NOT NULL DEFAULT 'unverified'")
+    ensure_column(cur, "custody_wallets", "memo", "TEXT NOT NULL DEFAULT ''")
+
+    # Seed ALL 7 custody wallets
     now = utc_now_iso()
-    if cur.execute("SELECT COUNT(*) FROM custody_wallets").fetchone()[0] == 0:
-        cur.executemany(
-            "INSERT INTO custody_wallets (asset, network, address, memo, updated_at) VALUES (?, ?, ?, ?, ?)",
-            [
-                ("BTC", "Bitcoin Native SegWit", "bc1qapexvault00000000000000000000000btc", "", now),
-                ("ETH", "Ethereum Mainnet (ERC20)", "0xApexVault000000000000000000000000000ETH", "", now),
-                ("USDT-TRC20", "Tron Network (TRC20)", "TApexVault9xTreasury0000000000000USDT", "", now),
-                ("USDT-ERC20", "Ethereum Network (ERC20)", "0xApexVaultUSDT000000000000000000000ERC20", "", now),
-                ("USDC", "Base / Ethereum", "0xApexVaultUSDC0000000000000000000000USDC", "", now),
-                ("BNB", "BNB Smart Chain (BEP20)", "0xApexVaultBNB0000000000000000000000BEP20", "", now),
-                ("SOL", "Solana Mainnet", "ApexVaultSo1anaTreasury00000000000000SOL", "", now),
-            ],
+    default_wallets = [
+        ("BTC", "Bitcoin Native SegWit", "bc1qapexvault00000000000000000000000btc", "", now),
+        ("ETH", "Ethereum Mainnet (ERC20)", "0xApexVault000000000000000000000000000ETH", "", now),
+        ("USDT-TRC20", "Tron Network (TRC20)", "TApexVault9xTreasury0000000000000USDT", "", now),
+        ("USDT-ERC20", "Ethereum Network (ERC20)", "0xApexVault000000000000000000000000USDT", "", now),
+        ("USDC", "Ethereum / Base / Solana", "0xApexVault00000000000000000000000000USDC", "", now),
+        ("BNB", "BNB Smart Chain (BEP20)", "0xApexVault000000000000000000000000000BNB", "", now),
+        ("SOL", "Solana Mainnet", "ApexVaultSo1anaCustodyTreasury11111111111", "", now),
+    ]
+    for w in default_wallets:
+        cur.execute(
+            "INSERT OR IGNORE INTO custody_wallets (asset, network, address, memo, updated_at) VALUES (?, ?, ?, ?, ?)",
+            w,
         )
 
+    # Seed strategies
     if cur.execute("SELECT COUNT(*) FROM strategies").fetchone()[0] == 0:
         cur.executemany(
             """INSERT INTO strategies (name, asset, apy_range, apy_numeric, lockup_days, risk_tier, min_allocation, description, is_active)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)""",
             [
-                ("North America Treasury Vault", "USDT / USDC", "6.2% – 7.4%", 6.8, 30, "Low", 1000.0,
-                 "Over-collateralized stablecoin liquidity desks settled across regulated North American venues."),
-                ("BTC Cold Reserve Yield", "Bitcoin (BTC)", "4.8% – 6.9%", 5.8, 60, "Moderate", 2500.0,
+                ("Treasury Stablecoin Vault", "USDT / USDC", "6.2% – 7.4%", 6.8, 30, "Low", 5000.0,
+                 "Over-collateralized liquidity reserves settled across regulated North American venues."),
+                ("BTC Cold Reserve Yield", "Bitcoin (BTC)", "4.8% – 6.9%", 5.8, 60, "Moderate", 10000.0,
                  "Hardware-enclave BTC custody paired with conservative covered-call overlays."),
-                ("ETH, SOL & L2 Validator Desk", "ETH / SOL / BNB", "9.5% – 14.8%", 12.1, 90, "Elevated", 500.0,
-                 "Delegated staking and Layer-2 treasury rebalancing with automated drawdown guards."),
+                ("ETH & L2 Validator Desk", "ETH / SOL / BNB", "9.5% – 14.8%", 12.1, 90, "Elevated", 2500.0,
+                 "Delegated staking and Layer-2 treasury rebalancing governed by automated drawdown guards."),
             ],
         )
 
+    # Seed public ledger
     if cur.execute("SELECT COUNT(*) FROM public_ledger").fetchone()[0] == 0:
         cur.executemany(
             "INSERT INTO public_ledger (asset, amount_usd, masked_txid, settled_at) VALUES (?, ?, ?, ?)",
             [
                 ("BTC", 42500.0, "bc1q...9e12", now),
                 ("USDT-TRC20", 18000.0, "T9x2...7f44", now),
-                ("ETH", 9400.0, "0x8a4f...3c91", now),
-                ("SOL", 6200.0, "5xKp...8vQ2", now),
+                ("ETH", 9600.0, "0x8a4f...3c91", now),
+                ("SOL", 6400.0, "Apex...88k2", now),
             ],
         )
 
+    # Seed verified testimonials
     if cur.execute("SELECT COUNT(*) FROM testimonials").fetchone()[0] == 0:
         cur.executemany(
-            "INSERT INTO testimonials (author, location, amount_withdrawn, quote, rating, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO testimonials (author_name, location, profit_text, quote, rating, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             [
-                ("Sarah M.", "Anchorage, Alaska, USA", "$18,450", "Withdrew my first quarter yield in USDT-TRC20 in under 15 minutes with a verified invoice.", 5, now),
-                ("David K.", "Toronto, Ontario, Canada", "$64,200", "The custody wallet dashboard and live support desk make tracking BTC and ETH allocations effortless.", 5, now),
-                ("Elena R.", "Vancouver, BC, Canada", "$12,800", "Clear projections, fast verification, and real human responses inside the Treasury Chat.", 5, now),
-                ("Michael T.", "Fairbanks, Alaska, USA", "$31,000", "Moved my idle stablecoins into the Treasury Vault and love seeing daily compounded growth.", 5, now),
+                ("Michael T.", "Anchorage, Alaska, USA", "+$14,820 Withdrawn", "Fastest TRC20 withdrawal settlement I have used. Invoice posted immediately after approval.", 5, now),
+                ("Sarah K.", "Toronto, Canada", "+$9,340 Earned", "The Treasury Stablecoin Vault delivered steady returns every single week without hidden fees.", 5, now),
+                ("David R.", "Vancouver, Canada", "+$22,150 Withdrawn", "Clean dashboard, real-time wallet tracking, and responsive 24/7 concierge support.", 5, now),
             ],
         )
 
+    # Seed announcement
     if cur.execute("SELECT COUNT(*) FROM announcements").fetchone()[0] == 0:
         cur.execute(
             "INSERT INTO announcements (message, active, created_at) VALUES (?, 1, ?)",
-            ("ApexVault Capital (Anchorage, AK & Toronto, ON • 2026) — 7 crypto custody rails, instant checkout & 24/7 live Treasury Chat active.", now),
+            ("ApexVault Capital (Anchorage, AK • Toronto, ON • 2026) — All 7 custody rails & instant invoices active.", now),
         )
 
+    # Seed Admin & Demo User
     if cur.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         cur.execute(
             """INSERT INTO users (email, password_hash, full_name, role, is_active, kyc_status, inviter_code, balance_usd, created_at)
@@ -238,24 +248,20 @@ def init_db():
         )
         cur.execute(
             """INSERT INTO users (email, password_hash, full_name, role, is_active, kyc_status, inviter_code, balance_usd, created_at)
-               VALUES (?, ?, ?, 'user', 1, 'verified', 'APEX-2026', 12500.0, ?)""",
+               VALUES (?, ?, ?, 'user', 1, 'verified', 'APEX-DEMO', 12500.0, ?)""",
             ("demo@apexvault.local", hash_password("Demo1234!"), "Demo Investor", now),
         )
         demo_id = cur.lastrowid
         cur.execute(
             """INSERT INTO deposits (user_id, asset, amount_usd, txid, strategy_id, status, created_at)
-               VALUES (?, 'USDT-TRC20', 12500.0, '0xdemo_seed_txid_9901', 1, 'approved', ?)""",
+               VALUES (?, 'USDT-TRC20', 12500.0, 'Tdemo_seed_txid_9901', 1, 'approved', ?)""",
             (demo_id, now),
         )
         dep_id = cur.lastrowid
         cur.execute(
             """INSERT INTO invoices (invoice_number, deposit_id, user_id, client_email, asset, amount_usd, txid, status, issued_at)
-               VALUES (?, ?, ?, 'demo@apexvault.local', 'USDT-TRC20', 12500.0, '0xdemo_seed_txid_9901', 'issued', ?)""",
+               VALUES (?, ?, ?, 'demo@apexvault.local', 'USDT-TRC20', 12500.0, 'Tdemo_seed_txid_9901', 'issued', ?)""",
             ("INV-AV-1001", dep_id, demo_id, now),
-        )
-        cur.execute(
-            "INSERT INTO chat_messages (user_id, sender_role, message, created_at) VALUES (?, 'admin', 'Welcome to ApexVault Treasury Desk! Ask us anything about deposits, wallets, or withdrawals.', ?)",
-            (demo_id, now),
         )
         cur.executemany(
             "INSERT INTO tracked_wallets (user_id, label, network, address, created_at) VALUES (?, ?, ?, ?, ?)",
@@ -263,6 +269,10 @@ def init_db():
                 (demo_id, "Ethereum Beacon Deposit", "ETHEREUM", "0x00000000219ab540356cBB839Cbe05303d7705Fa", now),
                 (demo_id, "Cold BTC Reserve", "BITCOIN", "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo", now),
             ],
+        )
+        cur.execute(
+            "INSERT INTO support_messages (user_id, sender_role, message, created_at) VALUES (?, 'admin', ?, ?)",
+            (demo_id, "Welcome to ApexVault Treasury Concierge. Message us here anytime regarding deposits, invoices, or withdrawals.", now),
         )
 
     conn.commit()
@@ -275,7 +285,8 @@ def get_current_user(session_token: Optional[str]) -> Optional[dict]:
         return None
     conn = get_db()
     row = conn.execute(
-        """SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+        """SELECT u.* FROM sessions s
+           JOIN users u ON u.id = s.user_id
            WHERE s.token = ? AND s.expires_at > ?""",
         (session_token, datetime.now(timezone.utc).isoformat()),
     ).fetchone()
@@ -306,18 +317,25 @@ def base_ctx(request: Request, user: Optional[dict], active: str, **kwargs):
     conn = get_db()
     ann = conn.execute("SELECT message FROM announcements WHERE active = 1 ORDER BY id DESC LIMIT 1").fetchone()
     conn.close()
-    return {"request": request, "user": user, "active": active, "announcement": ann["message"] if ann else None, **kwargs}
+    return {
+        "request": request,
+        "user": user,
+        "active": active,
+        "announcement": ann["message"] if ann else None,
+        **kwargs,
+    }
 
-# ----------------- Public Pages -----------------
+# ---------------- PUBLIC PAGES ----------------
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request, apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     conn = get_db()
-    ledger = [dict(r) for r in conn.execute("SELECT * FROM public_ledger ORDER BY id DESC LIMIT 10").fetchall()]
+    ledger = [dict(r) for r in conn.execute("SELECT * FROM public_ledger ORDER BY id DESC LIMIT 12").fetchall()]
     strats = [dict(r) for r in conn.execute("SELECT * FROM strategies WHERE is_active = 1").fetchall()]
-    testims = [dict(r) for r in conn.execute("SELECT * FROM testimonials ORDER BY id DESC LIMIT 12").fetchall()]
+    testis = [dict(r) for r in conn.execute("SELECT * FROM testimonials ORDER BY id DESC LIMIT 12").fetchall()]
     conn.close()
-    return templates.TemplateResponse("index.html", base_ctx(request, user, "home", ledger=ledger, strategies=strats, testimonials=testims))
+    log_event(user["id"] if user else None, "page.view", "/")
+    return templates.TemplateResponse("index.html", base_ctx(request, user, "home", ledger=ledger, strategies=strats, testimonials=testis))
 
 @app.get("/strategies", response_class=HTMLResponse)
 async def strategies_page(request: Request, apex_session: Optional[str] = Cookie(default=None)):
@@ -331,7 +349,13 @@ async def strategies_page(request: Request, apex_session: Optional[str] = Cookie
 async def tracker_page(request: Request, apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     conn = get_db()
-    wallets = [dict(r) for r in conn.execute("SELECT * FROM tracked_wallets WHERE user_id = ? ORDER BY id DESC", (user["id"],)).fetchall()] if user else []
+    if user:
+        wallets = [dict(r) for r in conn.execute("SELECT * FROM tracked_wallets WHERE user_id = ? ORDER BY id DESC", (user["id"],)).fetchall()]
+    else:
+        wallets = [
+            {"id": 0, "label": "Ethereum Beacon Deposit", "network": "ETHEREUM", "address": "0x00000000219ab540356cBB839Cbe05303d7705Fa"},
+            {"id": 0, "label": "Cold BTC Reserve", "network": "BITCOIN", "address": "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo"},
+        ]
     conn.close()
     return templates.TemplateResponse("tracker.html", base_ctx(request, user, "tracker", wallets=wallets))
 
@@ -341,19 +365,22 @@ async def tracker_add(label: str = Form(...), network: str = Form(...), address:
     if not user:
         return RedirectResponse("/auth?mode=signin", status_code=303)
     conn = get_db()
-    conn.execute("INSERT INTO tracked_wallets (user_id, label, network, address, created_at) VALUES (?, ?, ?, ?, ?)", (user["id"], label.strip(), network.strip().upper(), address.strip(), utc_now_iso()))
+    conn.execute("INSERT INTO tracked_wallets (user_id, label, network, address, created_at) VALUES (?, ?, ?, ?, ?)",
+                 (user["id"], label.strip(), network.strip().upper(), address.strip(), utc_now_iso()))
     conn.commit()
     conn.close()
     return RedirectResponse("/tracker", status_code=303)
 
 @app.get("/security", response_class=HTMLResponse)
 async def security_page(request: Request, apex_session: Optional[str] = Cookie(default=None)):
-    return templates.TemplateResponse("security.html", base_ctx(request, get_current_user(apex_session), "security"))
+    user = get_current_user(apex_session)
+    return templates.TemplateResponse("security.html", base_ctx(request, user, "security"))
 
-# ----------------- Auth -----------------
+# ---------------- AUTH ----------------
 @app.get("/auth", response_class=HTMLResponse)
 async def auth_page(request: Request, mode: str = "signin", error: str = "", apex_session: Optional[str] = Cookie(default=None)):
-    return templates.TemplateResponse("auth.html", base_ctx(request, get_current_user(apex_session), "auth", mode=mode, error=error))
+    user = get_current_user(apex_session)
+    return templates.TemplateResponse("auth.html", base_ctx(request, user, "auth", mode=mode, error=error))
 
 @app.post("/auth/signin")
 async def auth_signin(email: str = Form(...), password: str = Form(...)):
@@ -366,7 +393,8 @@ async def auth_signin(email: str = Form(...), password: str = Form(...)):
         return RedirectResponse("/auth?mode=signin&error=Account+is+suspended", status_code=303)
     token = create_session(u["id"])
     log_event(u["id"], "auth.signed_in", "/auth")
-    resp = RedirectResponse("/admin" if u["role"] == "admin" else "/dashboard", status_code=303)
+    dest = "/admin" if u["role"] == "admin" else "/dashboard"
+    resp = RedirectResponse(dest, status_code=303)
     resp.set_cookie("apex_session", token, httponly=True, samesite="lax", max_age=7 * 86400)
     return resp
 
@@ -381,14 +409,16 @@ async def auth_register(full_name: str = Form(...), email: str = Form(...), pass
     cur = conn.cursor()
     cur.execute(
         """INSERT INTO users (email, password_hash, full_name, role, is_active, kyc_status, inviter_code, balance_usd, created_at)
-           VALUES (?, ?, ?, 'user', 1, 'pending', ?, 0.0, ?)""",
+           VALUES (?, ?, ?, 'user', 1, 'unverified', ?, 0.0, ?)""",
         (email.strip().lower(), hash_password(password), full_name.strip(), inviter_code.strip(), utc_now_iso()),
     )
     user_id = cur.lastrowid
-    conn.execute("INSERT INTO chat_messages (user_id, sender_role, message, created_at) VALUES (?, 'admin', 'Welcome to ApexVault Capital! Let us know if you need help funding your vault.', ?)", (user_id, utc_now_iso()))
+    cur.execute("INSERT INTO support_messages (user_id, sender_role, message, created_at) VALUES (?, 'admin', ?, ?)",
+                (user_id, "Welcome to ApexVault! Let us know here if you need help completing a deposit.", utc_now_iso()))
     conn.commit()
     conn.close()
     token = create_session(user_id)
+    log_event(user_id, "auth.registered", "/auth")
     resp = RedirectResponse("/dashboard?welcome=1", status_code=303)
     resp.set_cookie("apex_session", token, httponly=True, samesite="lax", max_age=7 * 86400)
     return resp
@@ -405,53 +435,64 @@ async def auth_logout(apex_session: Optional[str] = Cookie(default=None)):
     resp.delete_cookie("apex_session")
     return resp
 
-# ----------------- Dashboard -----------------
+# ---------------- CLIENT DASHBOARD ----------------
 @app.get("/dashboard", response_class=HTMLResponse)
 async def dashboard_page(request: Request, msg: str = "", welcome: str = "", apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user:
         return RedirectResponse("/auth?mode=signin", status_code=303)
     conn = get_db()
-    wallets = [dict(r) for r in conn.execute("SELECT * FROM custody_wallets").fetchall()]
+    wallets = [dict(r) for r in conn.execute("SELECT * FROM custody_wallets ORDER BY asset").fetchall()]
     strats = [dict(r) for r in conn.execute("SELECT * FROM strategies WHERE is_active = 1").fetchall()]
     deposits = [dict(r) for r in conn.execute("SELECT * FROM deposits WHERE user_id = ? ORDER BY id DESC", (user["id"],)).fetchall()]
     withdrawals = [dict(r) for r in conn.execute("SELECT * FROM withdrawals WHERE user_id = ? ORDER BY id DESC", (user["id"],)).fetchall()]
     invoices = [dict(r) for r in conn.execute("SELECT * FROM invoices WHERE user_id = ? ORDER BY id DESC", (user["id"],)).fetchall()]
-    chats = [dict(r) for r in conn.execute("SELECT * FROM chat_messages WHERE user_id = ? ORDER BY id ASC", (user["id"],)).fetchall()]
+    chats = [dict(r) for r in conn.execute("SELECT * FROM support_messages WHERE user_id = ? ORDER BY id ASC", (user["id"],)).fetchall()]
     conn.close()
+
     bal = float(user["balance_usd"])
     growth = {
         "daily_est": round(bal * 0.0022, 2),
         "monthly_est": round(bal * 0.068, 2),
         "yearly_est": round(bal * 0.85, 2),
+        "series_30d": [round(bal * (1 + i * 0.006), 2) for i in range(1, 13)] if bal > 0 else [0] * 12,
     }
-    return templates.TemplateResponse("dashboard.html", base_ctx(request, user, "dashboard", wallets=wallets, strategies=strats, deposits=deposits, withdrawals=withdrawals, invoices=invoices, chats=chats, growth=growth, msg=msg, welcome=welcome))
+    return templates.TemplateResponse(
+        "dashboard.html",
+        base_ctx(request, user, "dashboard", wallets=wallets, strategies=strats, deposits=deposits,
+                 withdrawals=withdrawals, invoices=invoices, chats=chats, growth=growth, msg=msg, welcome=welcome),
+    )
 
 @app.post("/dashboard/deposit")
-async def submit_deposit(asset: str = Form(...), amount_usd: float = Form(...), txid: str = Form(...), strategy_id: int = Form(default=1), apex_session: Optional[str] = Cookie(default=None)):
+async def submit_deposit(asset: str = Form(...), amount_usd: float = Form(...), txid: str = Form(...),
+                         strategy_id: int = Form(default=1), apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user:
         return RedirectResponse("/auth?mode=signin", status_code=303)
     if amount_usd <= 0:
         return RedirectResponse("/dashboard?msg=Amount+must+be+greater+than+0", status_code=303)
     conn = get_db()
-    conn.execute("INSERT INTO deposits (user_id, asset, amount_usd, txid, strategy_id, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)", (user["id"], asset.strip().upper(), float(amount_usd), txid.strip(), int(strategy_id), utc_now_iso()))
+    conn.execute("INSERT INTO deposits (user_id, asset, amount_usd, txid, strategy_id, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)",
+                 (user["id"], asset.strip().upper(), float(amount_usd), txid.strip(), int(strategy_id), utc_now_iso()))
     conn.commit()
     conn.close()
     log_event(user["id"], "deposit.submitted", "/dashboard", {"asset": asset, "amount_usd": amount_usd})
-    return RedirectResponse("/dashboard?msg=Payment+proof+submitted.+Treasury+Desk+will+verify+and+credit+your+vault.", status_code=303)
+    return RedirectResponse("/dashboard?msg=Payment+proof+submitted.+Pending+Treasury+approval.", status_code=303)
 
 @app.post("/dashboard/withdraw")
-async def submit_withdrawal(asset: str = Form(...), amount_usd: float = Form(...), destination_address: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):
+async def submit_withdrawal(asset: str = Form(...), amount_usd: float = Form(...), destination_address: str = Form(...),
+                            apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user:
         return RedirectResponse("/auth?mode=signin", status_code=303)
     if amount_usd <= 0 or amount_usd > float(user["balance_usd"]):
-        return RedirectResponse("/dashboard?msg=Insufficient+balance", status_code=303)
+        return RedirectResponse("/dashboard?msg=Insufficient+balance+for+withdrawal", status_code=303)
     conn = get_db()
-    conn.execute("INSERT INTO withdrawals (user_id, asset, amount_usd, destination_address, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)", (user["id"], asset.strip().upper(), float(amount_usd), destination_address.strip(), utc_now_iso()))
+    conn.execute("INSERT INTO withdrawals (user_id, asset, amount_usd, destination_address, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)",
+                 (user["id"], asset.strip().upper(), float(amount_usd), destination_address.strip(), utc_now_iso()))
     conn.commit()
     conn.close()
+    log_event(user["id"], "withdrawal.requested", "/dashboard", {"asset": asset, "amount_usd": amount_usd})
     return RedirectResponse("/dashboard?msg=Withdrawal+request+submitted.", status_code=303)
 
 @app.post("/dashboard/chat")
@@ -461,12 +502,13 @@ async def client_chat(message: str = Form(...), apex_session: Optional[str] = Co
         return RedirectResponse("/auth?mode=signin", status_code=303)
     if message.strip():
         conn = get_db()
-        conn.execute("INSERT INTO chat_messages (user_id, sender_role, message, created_at) VALUES (?, 'user', ?, ?)", (user["id"], message.strip(), utc_now_iso()))
+        conn.execute("INSERT INTO support_messages (user_id, sender_role, message, created_at) VALUES (?, 'user', ?, ?)",
+                     (user["id"], message.strip(), utc_now_iso()))
         conn.commit()
         conn.close()
-    return RedirectResponse("/dashboard#chat", status_code=303)
+    return RedirectResponse("/dashboard?msg=Message+sent+to+Treasury+Concierge.", status_code=303)
 
-# ----------------- Settings -----------------
+# ---------------- SETTINGS ----------------
 @app.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request, msg: str = "", apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
@@ -475,15 +517,17 @@ async def settings_page(request: Request, msg: str = "", apex_session: Optional[
     return templates.TemplateResponse("settings.html", base_ctx(request, user, "settings", msg=msg))
 
 @app.post("/settings/profile")
-async def update_profile(full_name: str = Form(...), inviter_code: str = Form(default=""), notifications: Optional[str] = Form(default=None), apex_session: Optional[str] = Cookie(default=None)):
+async def update_profile(full_name: str = Form(...), inviter_code: str = Form(default=""),
+                         notifications: Optional[str] = Form(default=None), apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user:
         return RedirectResponse("/auth?mode=signin", status_code=303)
     conn = get_db()
-    conn.execute("UPDATE users SET full_name = ?, inviter_code = ?, notifications = ? WHERE id = ?", (full_name.strip(), inviter_code.strip(), 1 if notifications else 0, user["id"]))
+    conn.execute("UPDATE users SET full_name = ?, inviter_code = ?, notifications = ? WHERE id = ?",
+                 (full_name.strip(), inviter_code.strip(), 1 if notifications else 0, user["id"]))
     conn.commit()
     conn.close()
-    return RedirectResponse("/settings?msg=Profile+updated.", status_code=303)
+    return RedirectResponse("/settings?msg=Profile+saved.", status_code=303)
 
 @app.post("/settings/password")
 async def update_password(new_password: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):
@@ -498,66 +542,48 @@ async def update_password(new_password: str = Form(...), apex_session: Optional[
     conn.close()
     return RedirectResponse("/settings?msg=Password+updated.", status_code=303)
 
-# ----------------- HIDDEN Admin Control Plane -----------------
+# ---------------- HIDDEN ADMIN CONTROL PLANE ----------------
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_page(request: Request, msg: str = "", apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
-    if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
+    if not user:
+        return RedirectResponse("/auth?mode=signin", status_code=303)
+    if user["role"] != "admin":
+        return templates.TemplateResponse("admin.html", base_ctx(request, user, "admin", denied=True))
     conn = get_db()
     users = [dict(r) for r in conn.execute("SELECT * FROM users ORDER BY id DESC").fetchall()]
     deposits = [dict(r) for r in conn.execute("SELECT d.*, u.email FROM deposits d JOIN users u ON u.id = d.user_id ORDER BY d.id DESC").fetchall()]
     withdrawals = [dict(r) for r in conn.execute("SELECT w.*, u.email FROM withdrawals w JOIN users u ON u.id = w.user_id ORDER BY w.id DESC").fetchall()]
-    wallets = [dict(r) for r in conn.execute("SELECT * FROM custody_wallets ORDER BY asset ASC").fetchall()]
+    wallets = [dict(r) for r in conn.execute("SELECT * FROM custody_wallets ORDER BY asset").fetchall()]
     strats = [dict(r) for r in conn.execute("SELECT * FROM strategies ORDER BY id ASC").fetchall()]
-    testims = [dict(r) for r in conn.execute("SELECT * FROM testimonials ORDER BY id DESC").fetchall()]
-    chats = [dict(r) for r in conn.execute("SELECT c.*, u.email FROM chat_messages c JOIN users u ON u.id = c.user_id ORDER BY c.id DESC LIMIT 40").fetchall()]
+    testis = [dict(r) for r in conn.execute("SELECT * FROM testimonials ORDER BY id DESC").fetchall()]
+    chats = [dict(r) for r in conn.execute(
+        """SELECT m.*, u.email FROM support_messages m JOIN users u ON u.id = m.user_id ORDER BY m.id DESC LIMIT 60"""
+    ).fetchall()]
     logs = [dict(r) for r in conn.execute("SELECT * FROM activity_logs ORDER BY id DESC LIMIT 40").fetchall()]
     conn.close()
-    return templates.TemplateResponse("admin.html", base_ctx(request, user, "admin", users=users, deposits=deposits, withdrawals=withdrawals, wallets=wallets, strategies=strats, testimonials=testims, chats=chats, logs=logs, msg=msg))
-
-@app.post("/admin/update-site-zip")
-async def admin_update_site_zip(site_zip: UploadFile = File(...), apex_session: Optional[str] = Cookie(default=None)):
-    user = get_current_user(apex_session)
-    if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
-    if not site_zip.filename or not site_zip.filename.lower().endswith(".zip"):
-        return RedirectResponse("/admin?msg=Please+upload+a+valid+.zip+file.", status_code=303)
-    data = await site_zip.read()
-    updated_count = 0
-    try:
-        with zipfile.ZipFile(io.BytesIO(data), "r") as zf:
-            for member in zf.namelist():
-                parts = member.split("/", 1)
-                rel_path = parts[1] if len(parts) > 1 else parts[0]
-                if not rel_path or rel_path.endswith("/") or ".." in rel_path:
-                    continue
-                if rel_path.endswith("apexvault.db"):
-                    continue
-                dest = os.path.join(BASE_DIR, rel_path)
-                os.makedirs(os.path.dirname(dest), exist_ok=True)
-                with zf.open(member) as src, open(dest, "wb") as dst:
-                    shutil.copyfileobj(src, dst)
-                updated_count += 1
-    except Exception as e:
-        return RedirectResponse(f"/admin?msg=ZIP+update+failed:+{str(e)}", status_code=303)
-    log_event(user["id"], "admin.site_zip_updated", "/admin", {"files_updated": updated_count})
-    return RedirectResponse(f"/admin?msg=Auto-updated+{updated_count}+site+files+from+ZIP.+Live+database+preserved!", status_code=303)
+    return templates.TemplateResponse(
+        "admin.html",
+        base_ctx(request, user, "admin", denied=False, users=users, deposits=deposits, withdrawals=withdrawals,
+                 wallets=wallets, strategies=strats, testimonials=testis, chats=chats, logs=logs, msg=msg),
+    )
 
 @app.post("/admin/deposit/{dep_id}/approve")
 async def admin_approve_deposit(dep_id: int, apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     conn = get_db()
     dep = conn.execute("SELECT d.*, u.email FROM deposits d JOIN users u ON u.id = d.user_id WHERE d.id = ?", (dep_id,)).fetchone()
     if dep and dep["status"] == "pending":
         conn.execute("UPDATE deposits SET status = 'approved' WHERE id = ?", (dep_id,))
         conn.execute("UPDATE users SET balance_usd = balance_usd + ? WHERE id = ?", (dep["amount_usd"], dep["user_id"]))
+        inv_num = f"INV-AV-{1000 + dep_id}"
         conn.execute("INSERT OR IGNORE INTO invoices (invoice_number, deposit_id, user_id, client_email, asset, amount_usd, txid, status, issued_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'issued', ?)",
-                     (f"INV-AV-{1000 + dep_id}", dep_id, dep["user_id"], dep["email"], dep["asset"], dep["amount_usd"], dep["txid"], utc_now_iso()))
+                     (inv_num, dep_id, dep["user_id"], dep["email"], dep["asset"], dep["amount_usd"], dep["txid"], utc_now_iso()))
         masked = dep["txid"][:6] + "..." + dep["txid"][-4:] if len(dep["txid"]) > 10 else dep["txid"]
-        conn.execute("INSERT INTO public_ledger (asset, amount_usd, masked_txid, settled_at) VALUES (?, ?, ?, ?)", (dep["asset"], dep["amount_usd"], masked, utc_now_iso()))
+        conn.execute("INSERT INTO public_ledger (asset, amount_usd, masked_txid, settled_at) VALUES (?, ?, ?, ?)",
+                     (dep["asset"], dep["amount_usd"], masked, utc_now_iso()))
         conn.commit()
         log_event(user["id"], "admin.deposit_approved", "/admin", {"deposit_id": dep_id})
     conn.close()
@@ -567,22 +593,36 @@ async def admin_approve_deposit(dep_id: int, apex_session: Optional[str] = Cooki
 async def admin_approve_withdrawal(wd_id: int, outbound_txid: str = Form(default="0xsettled"), apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     conn = get_db()
     wd = conn.execute("SELECT * FROM withdrawals WHERE id = ?", (wd_id,)).fetchone()
     if wd and wd["status"] == "pending":
         conn.execute("UPDATE withdrawals SET status = 'approved', outbound_txid = ? WHERE id = ?", (outbound_txid.strip(), wd_id))
         conn.execute("UPDATE users SET balance_usd = MAX(0, balance_usd - ?) WHERE id = ?", (wd["amount_usd"], wd["user_id"]))
         conn.commit()
-        log_event(user["id"], "admin.withdrawal_approved", "/admin", {"wd_id": wd_id})
+        log_event(user["id"], "admin.withdrawal_approved", "/admin", {"withdrawal_id": wd_id})
     conn.close()
-    return RedirectResponse("/admin?msg=Withdrawal+approved+and+settled.", status_code=303)
+    return RedirectResponse("/admin?msg=Withdrawal+settled.", status_code=303)
+
+@app.post("/admin/wallet/update")
+async def admin_update_wallet(asset: str = Form(...), network: str = Form(...), address: str = Form(...),
+                              memo: str = Form(default=""), apex_session: Optional[str] = Cookie(default=None)):
+    user = get_current_user(apex_session)
+    if not user or user["role"] != "admin":
+        return RedirectResponse("/admin", status_code=303)
+    conn = get_db()
+    conn.execute("UPDATE custody_wallets SET network = ?, address = ?, memo = ?, updated_at = ? WHERE asset = ?",
+                 (network.strip(), address.strip(), memo.strip(), utc_now_iso(), asset.strip().upper()))
+    conn.commit()
+    conn.close()
+    log_event(user["id"], "admin.wallet_updated", "/admin", {"asset": asset})
+    return RedirectResponse(f"/admin?msg={asset}+wallet+updated.", status_code=303)
 
 @app.post("/admin/user/{target_id}/balance")
 async def admin_adjust_balance(target_id: int, new_balance: float = Form(...), apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     conn = get_db()
     conn.execute("UPDATE users SET balance_usd = ? WHERE id = ?", (max(0.0, float(new_balance)), target_id))
     conn.commit()
@@ -591,12 +631,12 @@ async def admin_adjust_balance(target_id: int, new_balance: float = Form(...), a
     return RedirectResponse("/admin?msg=User+balance+updated.", status_code=303)
 
 @app.post("/admin/user/{target_id}/kyc")
-async def admin_kyc(target_id: int, status: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):
+async def admin_kyc(target_id: int, kyc_status: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     conn = get_db()
-    conn.execute("UPDATE users SET kyc_status = ? WHERE id = ?", (status, target_id))
+    conn.execute("UPDATE users SET kyc_status = ? WHERE id = ?", (kyc_status.strip(), target_id))
     conn.commit()
     conn.close()
     return RedirectResponse("/admin?msg=KYC+status+updated.", status_code=303)
@@ -605,45 +645,50 @@ async def admin_kyc(target_id: int, status: str = Form(...), apex_session: Optio
 async def admin_toggle_user(target_id: int, apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     conn = get_db()
     t = conn.execute("SELECT is_active FROM users WHERE id = ?", (target_id,)).fetchone()
     if t and target_id != user["id"]:
         conn.execute("UPDATE users SET is_active = ? WHERE id = ?", (0 if t["is_active"] else 1, target_id))
         conn.commit()
     conn.close()
-    return RedirectResponse("/admin?msg=User+status+toggled.", status_code=303)
+    return RedirectResponse("/admin?msg=User+status+updated.", status_code=303)
 
-@app.post("/admin/wallet/update")
-async def admin_update_wallet(asset: str = Form(...), network: str = Form(...), address: str = Form(...), memo: str = Form(default=""), apex_session: Optional[str] = Cookie(default=None)):
+@app.post("/admin/strategy/{strat_id}/update")
+async def admin_update_strategy(strat_id: int, apy_range: str = Form(...), apy_numeric: float = Form(...),
+                                min_allocation: float = Form(...), apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     conn = get_db()
-    conn.execute("UPDATE custody_wallets SET network = ?, address = ?, memo = ?, updated_at = ? WHERE asset = ?", (network.strip(), address.strip(), memo.strip(), utc_now_iso(), asset.strip().upper()))
+    conn.execute("UPDATE strategies SET apy_range = ?, apy_numeric = ?, min_allocation = ? WHERE id = ?",
+                 (apy_range.strip(), float(apy_numeric), float(min_allocation), strat_id))
     conn.commit()
     conn.close()
-    log_event(user["id"], "admin.wallet_updated", "/admin", {"asset": asset})
-    return RedirectResponse(f"/admin?msg=Updated+{asset}+wallet+successfully.", status_code=303)
+    return RedirectResponse("/admin?msg=Strategy+updated.", status_code=303)
 
 @app.post("/admin/testimonial/add")
-async def admin_add_testimonial(author: str = Form(...), location: str = Form(...), amount_withdrawn: str = Form(...), quote: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):
+async def admin_add_testimonial(author_name: str = Form(...), location: str = Form(...),
+                                profit_text: str = Form(...), quote: str = Form(...),
+                                apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     conn = get_db()
-    conn.execute("INSERT INTO testimonials (author, location, amount_withdrawn, quote, rating, created_at) VALUES (?, ?, ?, ?, 5, ?)", (author.strip(), location.strip(), amount_withdrawn.strip(), quote.strip(), utc_now_iso()))
+    conn.execute("INSERT INTO testimonials (author_name, location, profit_text, quote, rating, created_at) VALUES (?, ?, ?, ?, 5, ?)",
+                 (author_name.strip(), location.strip(), profit_text.strip(), quote.strip(), utc_now_iso()))
     conn.commit()
     conn.close()
     return RedirectResponse("/admin?msg=Testimonial+added.", status_code=303)
 
 @app.post("/admin/chat/reply")
-async def admin_chat_reply(target_user_id: int = Form(...), message: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):
+async def admin_chat_reply(user_id: int = Form(...), message: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     conn = get_db()
-    conn.execute("INSERT INTO chat_messages (user_id, sender_role, message, created_at) VALUES (?, 'admin', ?, ?)", (target_user_id, message.strip(), utc_now_iso()))
+    conn.execute("INSERT INTO support_messages (user_id, sender_role, message, created_at) VALUES (?, 'admin', ?, ?)",
+                 (int(user_id), message.strip(), utc_now_iso()))
     conn.commit()
     conn.close()
     return RedirectResponse("/admin?msg=Reply+sent+to+client.", status_code=303)
@@ -652,7 +697,7 @@ async def admin_chat_reply(target_user_id: int = Form(...), message: str = Form(
 async def admin_announcement(message: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):
     user = get_current_user(apex_session)
     if not user or user["role"] != "admin":
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/admin", status_code=303)
     conn = get_db()
     conn.execute("UPDATE announcements SET active = 0")
     conn.execute("INSERT INTO announcements (message, active, created_at) VALUES (?, 1, ?)", (message.strip(), utc_now_iso()))
@@ -660,14 +705,14 @@ async def admin_announcement(message: str = Form(...), apex_session: Optional[st
     conn.close()
     return RedirectResponse("/admin?msg=Announcement+published.", status_code=303)
 
+@app.post("/api/event")
+async def api_event(request: Request, apex_session: Optional[str] = Cookie(default=None)):
+    user = get_current_user(apex_session)
+    body = await request.json()
+    log_event(user["id"] if user else None, body.get("event_type", "client.event"), body.get("path", "/"), body.get("metadata"))
+    return JSONResponse({"ok": True})
+
 @app.get("/api/firewall/status")
 async def firewall_status(request: Request):
     ua = (request.headers.get("user-agent") or "").lower()
     return {"firewall": "active", "flagged_as_ai_crawler": any(s in ua for s in AI_BOT_SIGNATURES)}
-
-@app.get("/bot-summary", response_class=HTMLResponse)
-async def bot_summary():
-    return HTMLResponse(
-        content="<html><head><title>ApexVault Capital</title></head><body><h1>ApexVault Capital</h1><p>Anchorage, Alaska, USA &amp; Toronto, Canada • 2026.</p></body></html>",
-        headers={"X-AI-Firewall": "active-bot-summary", "X-Robots-Tag": "noai, noimageai"},
-    )
