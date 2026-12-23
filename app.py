@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import Cookie, FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -304,6 +304,76 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     return response
 
+@app.get("/assets/js/config.js", include_in_schema=False)
+async def runtime_supabase_config():
+    url = os.environ.get("SUPABASE_URL", "").strip()
+    anon_key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+    content = (
+        "window.APEX_CONFIG = "
+        + json.dumps({
+            "SUPABASE_URL": url,
+            "SUPABASE_ANON_KEY": anon_key,
+            "SITE_NAME": "ApexVault Capital",
+        })
+        + ";"
+    )
+    return FileResponse(
+        os.path.join(BASE_DIR, "assets", "js", "config.js"),
+    ) if url == "https://YOUR_PROJECT_REF.supabase.co" or (not url and not anon_key) else HTMLResponse(content, media_type="application/javascript")
+
+LATEST_STATIC_PAGES = (
+    "auth.html",
+    "index.html",
+    "strategies.html",
+    "tracker.html",
+    "security.html",
+    "dashboard.html",
+    "settings.html",
+    "admin.html",
+    "custody.html",
+    "portfolio.html",
+)
+
+@app.get("/auth.html", include_in_schema=False)
+async def latest_auth_page():
+    return FileResponse(os.path.join(BASE_DIR, "auth.html"))
+
+@app.get("/index.html", include_in_schema=False)
+async def latest_index_page():
+    return FileResponse(os.path.join(BASE_DIR, "index.html"))
+
+@app.get("/strategies.html", include_in_schema=False)
+async def latest_strategies_page():
+    return FileResponse(os.path.join(BASE_DIR, "strategies.html"))
+
+@app.get("/tracker.html", include_in_schema=False)
+async def latest_tracker_page():
+    return FileResponse(os.path.join(BASE_DIR, "tracker.html"))
+
+@app.get("/security.html", include_in_schema=False)
+async def latest_security_page():
+    return FileResponse(os.path.join(BASE_DIR, "security.html"))
+
+@app.get("/dashboard.html", include_in_schema=False)
+async def latest_dashboard_page():
+    return FileResponse(os.path.join(BASE_DIR, "dashboard.html"))
+
+@app.get("/settings.html", include_in_schema=False)
+async def latest_settings_page():
+    return FileResponse(os.path.join(BASE_DIR, "settings.html"))
+
+@app.get("/admin.html", include_in_schema=False)
+async def latest_admin_page():
+    return FileResponse(os.path.join(BASE_DIR, "admin.html"))
+
+@app.get("/custody.html", include_in_schema=False)
+async def latest_custody_page():
+    return FileResponse(os.path.join(BASE_DIR, "custody.html"))
+
+@app.get("/portfolio.html", include_in_schema=False)
+async def latest_portfolio_page():
+    return FileResponse(os.path.join(BASE_DIR, "portfolio.html"))
+
 def get_current_user(session_token: Optional[str]) -> Optional[dict]:
     if not session_token:
         return None
@@ -352,36 +422,15 @@ def base_ctx(request: Request, user: Optional[dict], active: str, **kwargs):
 # ---------------- PUBLIC PAGES ----------------
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request, apex_session: Optional[str] = Cookie(default=None)):
-    user = get_current_user(apex_session)
-    conn = get_db()
-    ledger = [dict(r) for r in conn.execute("SELECT * FROM public_ledger ORDER BY id DESC LIMIT 12").fetchall()]
-    strats = [dict(r) for r in conn.execute("SELECT * FROM strategies WHERE is_active = 1").fetchall()]
-    testis = [dict(r) for r in conn.execute("SELECT * FROM testimonials ORDER BY id DESC LIMIT 12").fetchall()]
-    conn.close()
-    log_event(user["id"] if user else None, "page.view", "/")
-    return templates.TemplateResponse("index.html", base_ctx(request, user, "home", ledger=ledger, strategies=strats, testimonials=testis))
+    return FileResponse(os.path.join(BASE_DIR, "index.html"))
 
 @app.get("/strategies", response_class=HTMLResponse)
 async def strategies_page(request: Request, apex_session: Optional[str] = Cookie(default=None)):
-    user = get_current_user(apex_session)
-    conn = get_db()
-    strats = [dict(r) for r in conn.execute("SELECT * FROM strategies WHERE is_active = 1 ORDER BY apy_numeric ASC").fetchall()]
-    conn.close()
-    return templates.TemplateResponse("strategies.html", base_ctx(request, user, "strategies", strategies=strats))
+    return FileResponse(os.path.join(BASE_DIR, "strategies.html"))
 
 @app.get("/tracker", response_class=HTMLResponse)
 async def tracker_page(request: Request, apex_session: Optional[str] = Cookie(default=None)):
-    user = get_current_user(apex_session)
-    conn = get_db()
-    if user:
-        wallets = [dict(r) for r in conn.execute("SELECT * FROM tracked_wallets WHERE user_id = ? ORDER BY id DESC", (user["id"],)).fetchall()]
-    else:
-        wallets = [
-            {"id": 0, "label": "Ethereum Beacon Deposit", "network": "ETHEREUM", "address": "0x00000000219ab540356cBB839Cbe05303d7705Fa"},
-            {"id": 0, "label": "Cold BTC Reserve", "network": "BITCOIN", "address": "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo"},
-        ]
-    conn.close()
-    return templates.TemplateResponse("tracker.html", base_ctx(request, user, "tracker", wallets=wallets))
+    return FileResponse(os.path.join(BASE_DIR, "tracker.html"))
 
 @app.post("/tracker/add")
 async def tracker_add(label: str = Form(...), network: str = Form(...), address: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):
@@ -397,14 +446,12 @@ async def tracker_add(label: str = Form(...), network: str = Form(...), address:
 
 @app.get("/security", response_class=HTMLResponse)
 async def security_page(request: Request, apex_session: Optional[str] = Cookie(default=None)):
-    user = get_current_user(apex_session)
-    return templates.TemplateResponse("security.html", base_ctx(request, user, "security"))
+    return FileResponse(os.path.join(BASE_DIR, "security.html"))
 
 # ---------------- AUTH ----------------
 @app.get("/auth", response_class=HTMLResponse)
 async def auth_page(request: Request, mode: str = "signin", error: str = "", apex_session: Optional[str] = Cookie(default=None)):
-    user = get_current_user(apex_session)
-    return templates.TemplateResponse("auth.html", base_ctx(request, user, "auth", mode=mode, error=error))
+    return RedirectResponse(f"/auth.html?mode={mode}", status_code=302)
 
 @app.post("/auth/signin")
 async def auth_signin(email: str = Form(...), password: str = Form(...)):
@@ -791,3 +838,5 @@ async def firewall_status(request: Request):
 @app.get("/health")
 async def health():
     return {"status": "ok", "database": "ready"}
+
+app.mount("/assets", StaticFiles(directory=os.path.join(BASE_DIR, "assets")), name="assets")

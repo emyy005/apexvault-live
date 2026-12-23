@@ -101,7 +101,10 @@
     setMode(mode);
 
     async function oauthLogin(provider) {
-      if (!window.ApexDB.client) return;
+      if (!window.ApexDB.client) {
+        window.showToast("Supabase sign-in is not configured. Use email and password below.", true);
+        return;
+      }
       const { error } = await window.ApexDB.client.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + "/dashboard.html" } });
       if (error) window.showToast(error.message, true);
     }
@@ -125,12 +128,46 @@
 
     document.getElementById("auth-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!window.ApexDB.client) { window.showToast("Supabase not initialized.", true); return; }
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
       const fullName = document.getElementById("full-name").value.trim();
       const msg = document.getElementById("auth-msg");
       msg.textContent = "Processing...";
+
+      if (!window.ApexDB.client) {
+        if (mode === "register" && fullName.length === 0) {
+          msg.textContent = "Full legal / entity name is required.";
+          window.showToast(msg.textContent, true);
+          return;
+        }
+        if (password.length < 8) {
+          msg.textContent = "Password must be at least 8 characters.";
+          window.showToast(msg.textContent, true);
+          return;
+        }
+        const form = new URLSearchParams({
+          email,
+          password,
+          full_name: fullName,
+          inviter_code: ""
+        });
+        const response = await fetch(mode === "register" ? "/auth/register" : "/auth/signin", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: form,
+          redirect: "follow"
+        });
+        if (response.url.includes("error=")) {
+          const error = new URL(response.url).searchParams.get("error") || "Authentication failed.";
+          msg.textContent = error;
+          window.showToast(error, true);
+          return;
+        }
+        if (response.redirected || response.ok) {
+          window.location.href = response.url.includes("/dashboard") ? "/dashboard" : "/";
+        }
+        return;
+      }
 
       if (mode === "register") {
         const { data, error } = await window.ApexDB.client.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
@@ -149,6 +186,10 @@
       e.preventDefault();
       const email = document.getElementById("email").value.trim();
       if (!email) { window.showToast("Enter your email first.", true); return; }
+      if (!window.ApexDB.client) {
+        window.showToast("Password reset requires email to be configured in Supabase.", true);
+        return;
+      }
       const { error } = await window.ApexDB.client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/settings.html" });
       if (error) window.showToast(error.message, true); else window.showToast("Reset link sent to " + email);
     });
