@@ -19,3 +19,7 @@ This backs up `data/apexvault.db`, replaces old code files with v2, runs non-des
 ## Pre-seeded Accounts
 - **Admin:** `admin@apexvault.local` / `Admin1234!` *(Admin link is completely hidden until signed in as admin)*
 - **Demo Investor:** `demo@apexvault.local` / `Demo1234!`
+
+## Production configuration
+
+Set `APEX_SECRET_KEY`, `APEX_ADMIN_EMAIL`, and `APEX_ADMIN_PASSWORD` as environment variables in production.
