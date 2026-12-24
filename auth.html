@@ -23,7 +23,7 @@
       <form id="auth-form">
         <div class="field" id="name-field" style="display:none"><label for="full-name">Full Legal / Entity Name</label><input id="full-name" class="input" placeholder="Apex Holdings Ltd" /></div>
         <div class="field"><label for="email">Email / Institutional Address</label><input id="email" type="email" class="input" required placeholder="you@domain.com" /></div>
-        <div class="field"><label for="password">Password</label><input id="password" type="password" class="input" required minlength="6" placeholder="••••••••" /></div>
+        <div class="field"><label for="password">Password</label><input id="password" type="password" class="input" required minlength="8" placeholder="••••••••" /></div>
         <button id="submit-btn" type="submit" class="btn btn-gold btn-block">Log In</button>
       </form>
 
@@ -71,15 +71,16 @@
   <a href="auth.html?mode=register" class="btn btn-sm btn-primary btn-block" style="margin-bottom:6px">Start Onboarding</a>
   <a href="security.html#faq" class="btn btn-sm btn-block">Browse FAQs</a>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/config.js"></script>
-<script src="assets/js/supabase-client.js"></script>
+<script src="assets/js/backend-client.js"></script>
 <script src="assets/js/app.js"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
     let mode = params.get("mode") === "register" ? "register" : "signin";
     let hasInviter = false;
     let pendingUserId = null;
+    if (params.get("error")) {
+      document.getElementById("auth-msg").textContent = params.get("error");
+    }
 
     if (mode === "register" && !localStorage.getItem("apex_terms_accepted")) {
       document.getElementById("step-privacy").style.display = "";
@@ -99,17 +100,13 @@
       document.getElementById("submit-btn").textContent = mode === "register" ? "Create Custody Account" : "Log In";
     }
     setMode(mode);
+    function loginDemo() { window.location.assign("/auth/demo"); }
 
-    async function oauthLogin(provider) {
-      if (!window.ApexDB.client) {
-        window.showToast("Supabase sign-in is not configured. Use email and password below.", true);
-        return;
-      }
-      const { error } = await window.ApexDB.client.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + "/dashboard.html" } });
-      if (error) window.showToast(error.message, true);
+    function oauthLogin(provider) {
+      window.showToast(provider + " sign-in is not enabled. Use email and password.", true);
     }
-    function passkeyHint() { window.showToast("Passkey sign-in requires WebAuthn enabled on your Supabase project."); }
-    function telegramHint() { window.showToast("Telegram SSO can be connected via Supabase custom OIDC / Edge Function."); }
+    function passkeyHint() {     window.showToast("Passkey sign-in is not enabled. Use email and password."); }
+    function telegramHint() {     window.showToast("Telegram sign-in is not enabled. Use email and password."); }
 
     function selectInviter(yes) {
       hasInviter = yes;
@@ -118,12 +115,8 @@
       document.getElementById("inv-code-wrap").style.display = yes ? "" : "none";
     }
     async function finishOnboarding() {
-      const code = document.getElementById("inviter-code").value.trim();
-      if (hasInviter && code && window.ApexDB.client && pendingUserId) {
-        await window.ApexDB.client.from("profiles").update({ inviter_code: code }).eq("id", pendingUserId);
-      }
       await window.ApexDB.trackEvent("onboarding.completed", "/auth.html", { has_inviter: hasInviter });
-      window.location.href = "dashboard.html";
+      window.location.href = "/dashboard";
     }
 
     document.getElementById("auth-form").addEventListener("submit", async (e) => {
@@ -134,64 +127,44 @@
       const msg = document.getElementById("auth-msg");
       msg.textContent = "Processing...";
 
-      if (!window.ApexDB.client) {
-        if (mode === "register" && fullName.length === 0) {
-          msg.textContent = "Full legal / entity name is required.";
-          window.showToast(msg.textContent, true);
-          return;
-        }
-        if (password.length < 8) {
-          msg.textContent = "Password must be at least 8 characters.";
-          window.showToast(msg.textContent, true);
-          return;
-        }
-        const form = new URLSearchParams({
-          email,
-          password,
-          full_name: fullName,
-          inviter_code: ""
-        });
-        const response = await fetch(mode === "register" ? "/auth/register" : "/auth/signin", {
+      if (mode === "register" && fullName.length === 0) {
+        msg.textContent = "Full legal / entity name is required.";
+        window.showToast(msg.textContent, true);
+        return;
+      }
+      if (password.length < 8) {
+        msg.textContent = "Password must be at least 8 characters.";
+        window.showToast(msg.textContent, true);
+        return;
+      }
+      const form = new URLSearchParams({ email, password, full_name: fullName, inviter_code: "" });
+      let response;
+      try {
+        response = await fetch(mode === "register" ? "/auth/register" : "/auth/signin", {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: form,
           redirect: "follow"
         });
-        if (response.url.includes("error=")) {
-          const error = new URL(response.url).searchParams.get("error") || "Authentication failed.";
-          msg.textContent = error;
-          window.showToast(error, true);
-          return;
-        }
-        if (response.redirected || response.ok) {
-          window.location.href = response.url.includes("/dashboard") ? "/dashboard" : "/";
-        }
+      } catch {
+        msg.textContent = "Cannot reach the Python backend. Please try again.";
+        window.showToast(msg.textContent, true);
         return;
       }
-
-      if (mode === "register") {
-        const { data, error } = await window.ApexDB.client.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
-        if (error) { msg.textContent = error.message; window.showToast(error.message, true); return; }
-        pendingUserId = data.user ? data.user.id : null;
-        document.getElementById("step-auth").style.display = "none";
-        document.getElementById("step-welcome").style.display = "";
-      } else {
-        const { error } = await window.ApexDB.client.auth.signInWithPassword({ email, password });
-        if (error) { msg.textContent = error.message; window.showToast(error.message, true); }
-        else { await window.ApexDB.trackEvent("auth.signed_in", "/auth.html"); window.location.href = "dashboard.html"; }
+      if (response.url.includes("error=")) {
+        const error = new URL(response.url).searchParams.get("error") || "Authentication failed.";
+        msg.textContent = error;
+        window.showToast(error, true);
+        return;
       }
+      if (response.redirected || response.ok) window.location.href = response.url;
     });
 
     document.getElementById("reset-link").addEventListener("click", async (e) => {
       e.preventDefault();
       const email = document.getElementById("email").value.trim();
       if (!email) { window.showToast("Enter your email first.", true); return; }
-      if (!window.ApexDB.client) {
-        window.showToast("Password reset requires email to be configured in Supabase.", true);
-        return;
-      }
-      const { error } = await window.ApexDB.client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/settings.html" });
-      if (error) window.showToast(error.message, true); else window.showToast("Reset link sent to " + email);
+      window.showToast("Password reset is not set up yet. Contact support.", true);
     });
   </script>
 </body>

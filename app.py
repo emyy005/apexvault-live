@@ -15,16 +15,19 @@ from fastapi.templating import Jinja2Templates
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 IS_VERCEL = bool(os.environ.get("VERCEL"))
-DB_PATH = "/tmp/apexvault.db" if IS_VERCEL else os.path.join(BASE_DIR, "data", "apexvault.db")
+DB_PATH = os.environ.get("APEX_DB_PATH") or (
+    "/tmp/apexvault.db" if IS_VERCEL else os.path.join(BASE_DIR, "data", "apexvault.db")
+)
 os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 
 app = FastAPI(title="ApexVault Capital — Complete Full-Stack v2")
+app.mount("/assets", StaticFiles(directory=os.path.join(BASE_DIR, "assets")), name="assets")
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 
 SECRET_KEY = os.environ.get("APEX_SECRET_KEY") or secrets.token_hex(32)
 ADMIN_EMAIL = os.environ.get("APEX_ADMIN_EMAIL", "admin@apexvault.local").strip().lower()
-ADMIN_PASSWORD = os.environ.get("APEX_ADMIN_PASSWORD", "Admin1234!")
+ADMIN_PASSWORD = os.environ.get("APEX_ADMIN_PASSWORD", "").strip()
 AI_BOT_SIGNATURES = [
     "gptbot", "chatgpt-user", "claudebot", "perplexitybot",
     "google-extended", "headlesschrome", "playwright", "puppeteer",
@@ -184,22 +187,18 @@ def init_db():
     ensure_column(cur, "users", "kyc_status", "TEXT NOT NULL DEFAULT 'unverified'")
     ensure_column(cur, "custody_wallets", "memo", "TEXT NOT NULL DEFAULT ''")
 
-    # Seed ALL 7 custody wallets
+    # Do not publish placeholder deposit addresses as live custody wallets.
     now = utc_now_iso()
-    default_wallets = [
-        ("BTC", "Bitcoin Native SegWit", "bc1qapexvault00000000000000000000000btc", "", now),
-        ("ETH", "Ethereum Mainnet (ERC20)", "0xApexVault000000000000000000000000000ETH", "", now),
-        ("USDT-TRC20", "Tron Network (TRC20)", "TApexVault9xTreasury0000000000000USDT", "", now),
-        ("USDT-ERC20", "Ethereum Network (ERC20)", "0xApexVault000000000000000000000000USDT", "", now),
-        ("USDC", "Ethereum / Base / Solana", "0xApexVault00000000000000000000000000USDC", "", now),
-        ("BNB", "BNB Smart Chain (BEP20)", "0xApexVault000000000000000000000000000BNB", "", now),
-        ("SOL", "Solana Mainnet", "ApexVaultSo1anaCustodyTreasury11111111111", "", now),
-    ]
-    for w in default_wallets:
-        cur.execute(
-            "INSERT OR IGNORE INTO custody_wallets (asset, network, address, memo, updated_at) VALUES (?, ?, ?, ?, ?)",
-            w,
-        )
+    placeholder_wallets = (
+        "bc1qapexvault00000000000000000000000btc",
+        "0xApexVault000000000000000000000000000ETH",
+        "TApexVault9xTreasury0000000000000USDT",
+        "0xApexVault000000000000000000000000USDT",
+        "0xApexVault00000000000000000000000000USDC",
+        "0xApexVault000000000000000000000000000BNB",
+        "ApexVaultSo1anaCustodyTreasury11111111111",
+    )
+    cur.executemany("DELETE FROM custody_wallets WHERE address = ?", ((address,) for address in placeholder_wallets))
 
     # Seed strategies
     if cur.execute("SELECT COUNT(*) FROM strategies").fetchone()[0] == 0:
@@ -247,48 +246,33 @@ def init_db():
         )
 
     # Seed Admin & Demo User
-    admin_row = cur.execute("SELECT id FROM users WHERE lower(email) = ?", (ADMIN_EMAIL,)).fetchone()
-    if not admin_row:
-        cur.execute(
-            """INSERT INTO users (email, password_hash, full_name, role, is_active, kyc_status, inviter_code, balance_usd, created_at)
-               VALUES (?, ?, ?, 'admin', 1, 'verified', '', 0.0, ?)""",
-            (ADMIN_EMAIL, hash_password(ADMIN_PASSWORD), "ApexVault Admin", now),
-        )
+    if ADMIN_PASSWORD:
+        admin_row = cur.execute("SELECT id FROM users WHERE lower(email) = ?", (ADMIN_EMAIL,)).fetchone()
+        if not admin_row:
+            cur.execute(
+                """INSERT INTO users (email, password_hash, full_name, role, is_active, kyc_status, inviter_code, balance_usd, created_at)
+                   VALUES (?, ?, ?, 'admin', 1, 'verified', '', 0.0, ?)""",
+                (ADMIN_EMAIL, hash_password(ADMIN_PASSWORD), "ApexVault Admin", now),
+            )
+        else:
+            cur.execute(
+                "UPDATE users SET password_hash = ?, role = 'admin', is_active = 1 WHERE id = ?",
+                (hash_password(ADMIN_PASSWORD), admin_row["id"]),
+            )
     else:
-        cur.execute(
-            "UPDATE users SET password_hash = ?, role = 'admin', is_active = 1 WHERE id = ?",
-            (hash_password(ADMIN_PASSWORD), admin_row["id"]),
-        )
+        cur.execute("UPDATE users SET is_active = 0 WHERE lower(email) = ?", (ADMIN_EMAIL,))
 
-    if cur.execute("SELECT COUNT(*) FROM users").fetchone()[0] < 2:
+    if not cur.execute("SELECT id FROM users WHERE lower(email) = ?", ("demo@apexvault.local",)).fetchone():
         cur.execute(
             """INSERT INTO users (email, password_hash, full_name, role, is_active, kyc_status, inviter_code, balance_usd, created_at)
-               VALUES (?, ?, ?, 'user', 1, 'verified', 'APEX-DEMO', 12500.0, ?)""",
-            ("demo@apexvault.local", hash_password("Demo1234!"), "Demo Investor", now),
+               VALUES (?, ?, ?, 'user', 1, 'verified', 'APEX-DEMO', 0.0, ?)""",
+            ("demo@apexvault.local", hash_password(secrets.token_urlsafe(24)), "Demo Investor", now),
         )
-        demo_id = cur.lastrowid
-        cur.execute(
-            """INSERT INTO deposits (user_id, asset, amount_usd, txid, strategy_id, status, created_at)
-               VALUES (?, 'USDT-TRC20', 12500.0, 'Tdemo_seed_txid_9901', 1, 'approved', ?)""",
-            (demo_id, now),
-        )
-        dep_id = cur.lastrowid
-        cur.execute(
-            """INSERT INTO invoices (invoice_number, deposit_id, user_id, client_email, asset, amount_usd, txid, status, issued_at)
-               VALUES (?, ?, ?, 'demo@apexvault.local', 'USDT-TRC20', 12500.0, 'Tdemo_seed_txid_9901', 'issued', ?)""",
-            ("INV-AV-1001", dep_id, demo_id, now),
-        )
-        cur.executemany(
-            "INSERT INTO tracked_wallets (user_id, label, network, address, created_at) VALUES (?, ?, ?, ?, ?)",
-            [
-                (demo_id, "Ethereum Beacon Deposit", "ETHEREUM", "0x00000000219ab540356cBB839Cbe05303d7705Fa", now),
-                (demo_id, "Cold BTC Reserve", "BITCOIN", "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo", now),
-            ],
-        )
-        cur.execute(
-            "INSERT INTO support_messages (user_id, sender_role, message, created_at) VALUES (?, 'admin', ?, ?)",
-            (demo_id, "Welcome to ApexVault Treasury Concierge. Message us here anytime regarding deposits, invoices, or withdrawals.", now),
-        )
+    demo_user = cur.execute("SELECT id FROM users WHERE lower(email) = ?", ("demo@apexvault.local",)).fetchone()
+    if demo_user:
+        cur.execute("UPDATE users SET balance_usd = 0 WHERE id = ?", (demo_user["id"],))
+        cur.execute("DELETE FROM deposits WHERE user_id = ?", (demo_user["id"],))
+        cur.execute("DELETE FROM invoices WHERE user_id = ?", (demo_user["id"],))
 
     cur.execute("DELETE FROM sessions WHERE expires_at <= ?", (datetime.now(timezone.utc).isoformat(),))
     conn.commit()
@@ -302,24 +286,9 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if request.url.path in {"/", "/index.html"}:
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return response
-
-@app.get("/assets/js/config.js", include_in_schema=False)
-async def runtime_supabase_config():
-    url = os.environ.get("SUPABASE_URL", "").strip()
-    anon_key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
-    content = (
-        "window.APEX_CONFIG = "
-        + json.dumps({
-            "SUPABASE_URL": url,
-            "SUPABASE_ANON_KEY": anon_key,
-            "SITE_NAME": "ApexVault Capital",
-        })
-        + ";"
-    )
-    return FileResponse(
-        os.path.join(BASE_DIR, "assets", "js", "config.js"),
-    ) if url == "https://YOUR_PROJECT_REF.supabase.co" or (not url and not anon_key) else HTMLResponse(content, media_type="application/javascript")
 
 LATEST_STATIC_PAGES = (
     "auth.html",
@@ -344,11 +313,11 @@ async def latest_index_page():
 
 @app.get("/strategies.html", include_in_schema=False)
 async def latest_strategies_page():
-    return FileResponse(os.path.join(BASE_DIR, "strategies.html"))
+    return RedirectResponse("/strategies")
 
 @app.get("/tracker.html", include_in_schema=False)
 async def latest_tracker_page():
-    return FileResponse(os.path.join(BASE_DIR, "tracker.html"))
+    return RedirectResponse("/tracker")
 
 @app.get("/security.html", include_in_schema=False)
 async def latest_security_page():
@@ -356,23 +325,23 @@ async def latest_security_page():
 
 @app.get("/dashboard.html", include_in_schema=False)
 async def latest_dashboard_page():
-    return FileResponse(os.path.join(BASE_DIR, "dashboard.html"))
+    return RedirectResponse("/dashboard")
 
 @app.get("/settings.html", include_in_schema=False)
 async def latest_settings_page():
-    return FileResponse(os.path.join(BASE_DIR, "settings.html"))
+    return RedirectResponse("/settings")
 
 @app.get("/admin.html", include_in_schema=False)
 async def latest_admin_page():
-    return FileResponse(os.path.join(BASE_DIR, "admin.html"))
+    return RedirectResponse("/admin")
 
 @app.get("/custody.html", include_in_schema=False)
 async def latest_custody_page():
-    return FileResponse(os.path.join(BASE_DIR, "custody.html"))
+    return RedirectResponse("/dashboard")
 
 @app.get("/portfolio.html", include_in_schema=False)
 async def latest_portfolio_page():
-    return FileResponse(os.path.join(BASE_DIR, "portfolio.html"))
+    return RedirectResponse("/tracker")
 
 def get_current_user(session_token: Optional[str]) -> Optional[dict]:
     if not session_token:
@@ -388,6 +357,33 @@ def get_current_user(session_token: Optional[str]) -> Optional[dict]:
     if not row or not row["is_active"]:
         return None
     return dict(row)
+
+@app.get("/api/session")
+async def api_session(apex_session: Optional[str] = Cookie(default=None)):
+    user = get_current_user(apex_session)
+    if not user:
+        return {"authenticated": False}
+    return {
+        "authenticated": True,
+        "user": {
+            "id": user["id"],
+            "email": user["email"],
+            "full_name": user["full_name"],
+            "role": user["role"],
+            "is_active": bool(user["is_active"]),
+            "kyc_status": user["kyc_status"],
+            "balance_usd": float(user["balance_usd"]),
+        },
+    }
+
+@app.get("/api/health")
+async def api_health():
+    return {
+        "ok": True,
+        "backend": "python",
+        "database": "sqlite",
+        "persistent_storage_configured": not IS_VERCEL,
+    }
 
 def log_event(user_id: Optional[int], event_type: str, path: str, metadata: Optional[dict] = None):
     conn = get_db()
@@ -426,11 +422,29 @@ async def home(request: Request, apex_session: Optional[str] = Cookie(default=No
 
 @app.get("/strategies", response_class=HTMLResponse)
 async def strategies_page(request: Request, apex_session: Optional[str] = Cookie(default=None)):
-    return FileResponse(os.path.join(BASE_DIR, "strategies.html"))
+    user = get_current_user(apex_session)
+    conn = get_db()
+    strategies = [dict(row) for row in conn.execute(
+        "SELECT * FROM strategies WHERE is_active = 1 ORDER BY id"
+    ).fetchall()]
+    conn.close()
+    return templates.TemplateResponse(
+        "strategies.html", base_ctx(request, user, "strategies", strategies=strategies)
+    )
 
 @app.get("/tracker", response_class=HTMLResponse)
 async def tracker_page(request: Request, apex_session: Optional[str] = Cookie(default=None)):
-    return FileResponse(os.path.join(BASE_DIR, "tracker.html"))
+    user = get_current_user(apex_session)
+    wallets = []
+    if user:
+        conn = get_db()
+        wallets = [dict(row) for row in conn.execute(
+            "SELECT * FROM tracked_wallets WHERE user_id = ? ORDER BY id DESC", (user["id"],)
+        ).fetchall()]
+        conn.close()
+    return templates.TemplateResponse(
+        "tracker.html", base_ctx(request, user, "tracker", wallets=wallets)
+    )
 
 @app.post("/tracker/add")
 async def tracker_add(label: str = Form(...), network: str = Form(...), address: str = Form(...), apex_session: Optional[str] = Cookie(default=None)):
@@ -451,7 +465,19 @@ async def security_page(request: Request, apex_session: Optional[str] = Cookie(d
 # ---------------- AUTH ----------------
 @app.get("/auth", response_class=HTMLResponse)
 async def auth_page(request: Request, mode: str = "signin", error: str = "", apex_session: Optional[str] = Cookie(default=None)):
-    return RedirectResponse(f"/auth.html?mode={mode}", status_code=302)
+    return FileResponse(os.path.join(BASE_DIR, "auth.html"))
+
+@app.get("/auth/demo")
+async def auth_demo():
+    conn = get_db()
+    user = conn.execute("SELECT id FROM users WHERE lower(email) = ?", ("demo@apexvault.local",)).fetchone()
+    conn.close()
+    if not user:
+        return RedirectResponse("/auth.html?mode=signin", status_code=303)
+    token = create_session(user["id"])
+    response = RedirectResponse("/dashboard", status_code=303)
+    response.set_cookie("apex_session", token, httponly=True, samesite="lax", secure=IS_VERCEL, max_age=7 * 86400)
+    return response
 
 @app.post("/auth/signin")
 async def auth_signin(email: str = Form(...), password: str = Form(...)):

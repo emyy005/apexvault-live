@@ -6,7 +6,6 @@
   <meta name="robots" content="noai, noimageai" />
   <title>Custody & Yield Strategies | ApexVault</title>
   <link rel="stylesheet" href="assets/css/styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <nav class="navbar">
@@ -28,12 +27,11 @@
   </main>
 
   <footer class="footer" data-cms="footer_text">ApexVault Institutional Custody</footer>
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/supabase-client.js"></script>
+  <script src="assets/js/backend-client.js"></script>
   <script>
     async function loadStrategies() {
       const grid = document.getElementById("strategies-grid");
-      if (!window.sb) { grid.innerHTML = '<div class="card muted">Configure assets/js/config.js.</div>'; return; }
+      if (!window.sb) { grid.innerHTML = '<div class="card muted">Custody wallet data is unavailable.</div>'; return; }
       const { data, error } = await window.sb.from("strategies").select("*").order("apy", { ascending: true });
       if (error || !data || !data.length) { grid.innerHTML = '<div class="card muted">No vault strategies published yet.</div>'; return; }
       grid.innerHTML = data.map(s => `

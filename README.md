@@ -1,25 +1,35 @@
-# ApexVault Capital — Complete Full-Stack Python Package (v2)
+# ApexVault Capital
 
-Includes frontend (Jinja2 + CSS + JS) and backend (FastAPI + SQLite) compiled together with an **automatic updater script** (`update_and_run.py`).
+The site uses a Python FastAPI backend with SQLite; it does not require Supabase.
+Vercel routes requests through `app.py`, which serves the supplied `index.html`,
+static assets, account authentication, and the existing dashboard/admin routes.
 
-## Quick Start
+## Run locally
+
 ```bash
-unzip apexvault_complete_fullstack_v2.zip
-cd apexvault_v2
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-python update_and_run.py
+export APEX_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+export APEX_ADMIN_EMAIL="admin@example.com"
+export APEX_ADMIN_PASSWORD="set-a-unique-strong-password"
+uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-## Automatically Update an Existing Old Site Folder
-```bash
-python update_and_run.py --target /path/to/your/old/apexvault
-```
-This backs up `data/apexvault.db`, replaces old code files with v2, runs non-destructive SQLite migrations, and starts the server on `http://127.0.0.1:8000`.
+Open `http://127.0.0.1:8000`. The demo login is available from the sign-in page
+and starts with a zero balance. Set the admin environment variables before
+starting the app to create an administrator account.
 
-## Pre-seeded Accounts
-- **Admin:** `admin@apexvault.local` / `Admin1234!` *(Admin link is completely hidden until signed in as admin)*
-- **Demo Investor:** `demo@apexvault.local` / `Demo1234!`
+## Storage and production limits
 
-## Production configuration
+SQLite is stored at `APEX_DB_PATH` when set. Locally it defaults to
+`data/apexvault.db`. Vercel functions use `/tmp/apexvault.db`, which is temporary
+and may be cleared or isolated between instances. That is suitable only for a
+non-production preview; account and session data are not durable there. For
+persistent accounts, run the Python app on a host with a persistent disk and set
+`APEX_DB_PATH` to a file on that disk.
 
-Set `APEX_SECRET_KEY`, `APEX_ADMIN_EMAIL`, and `APEX_ADMIN_PASSWORD` as environment variables in production.
+The market prices and trading terminal are simulations. No exchange execution,
+real wallet custody, on-chain payment verification, or investment returns are
+connected. Placeholder deposit addresses are not published; configure valid
+custody rails only after they are independently verified and secured.

@@ -1,207 +1,1563 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ApexVault Capital — Institutional Custody &amp; Treasury Desk</title>
-  <link rel="stylesheet" href="assets/css/styles.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApexVault Capital — Trade Global Markets With Confidence | 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050a08;
+      --bg-elevated: #0b1411;
+      --bg-card: #0e1915;
+      --border: #192d25;
+      --text: #eef5f1;
+      --muted: #8ea39a;
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --gold: #f0b90b;
+      --gold-dim: rgba(240, 185, 11, 0.14);
+      --danger: #ef4444;
+    }
+    body.light-theme {
+      --bg: #f4f7f6;
+      --bg-elevated: #ffffff;
+      --bg-card: #ffffff;
+      --border: #d7e2dd;
+      --text: #0e1915;
+      --muted: #556860;
+      --emerald-dim: rgba(16, 185, 129, 0.12);
+      --gold-dim: rgba(240, 185, 11, 0.2);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .apex-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; transition: border-color 0.2s, transform 0.2s; }
+    .apex-card:hover { border-color: rgba(16, 185, 129, 0.45); }
+    .apex-panel { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 16px; }
+    .apex-input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; color: var(--text); font-size: 0.88rem; outline: none;
+    }
+    .apex-input:focus { border-color: var(--emerald); }
+    .btn-gold { background: var(--gold); color: #121417; font-weight: 700; border-radius: 10px; border: none; cursor: pointer; transition: opacity 0.15s; }
+    .btn-gold:hover { opacity: 0.92; }
+    .btn-emerald { background: var(--emerald); color: #03150e; font-weight: 700; border-radius: 10px; border: none; cursor: pointer; transition: opacity 0.15s; }
+    .btn-emerald:hover { opacity: 0.92; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 10px; font-weight: 600; cursor: pointer; transition: border-color 0.15s; }
+    .btn-outline:hover { border-color: var(--emerald); }
+    .btn-danger { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.35); border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .badge-emerald { background: var(--emerald-dim); color: var(--emerald); border: 1px solid rgba(16,185,129,0.35); }
+    .badge-gold { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(240,185,11,0.35); }
+    .badge-danger { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+
+    /* Dropdown menus */
+    .nav-dropdown { position: relative; }
+    .nav-dropdown-menu {
+      position: absolute; top: 100%; left: 0; min-width: 215px;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px; box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+      display: none; z-index: 60; margin-top: 8px;
+    }
+    .nav-dropdown:hover .nav-dropdown-menu,
+    .nav-dropdown:focus-within .nav-dropdown-menu { display: block; }
+    .nav-dropdown-menu button {
+      width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px;
+      font-size: 0.84rem; color: var(--text); transition: background 0.15s;
+    }
+    .nav-dropdown-menu button:hover { background: var(--emerald-dim); color: var(--emerald); }
+
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .pulse-dot { animation: pulseDot 1.8s infinite; }
+    @keyframes flashGreen { 0% { color: #10b981; text-shadow: 0 0 14px rgba(16,185,129,0.6); } 100% { color: var(--text); text-shadow: none; } }
+    @keyframes flashRed { 0% { color: #ef4444; text-shadow: 0 0 14px rgba(239,68,68,0.6); } 100% { color: var(--text); text-shadow: none; } }
+    .flash-up { animation: flashGreen 0.8s ease; }
+    .flash-down { animation: flashRed 0.8s ease; }
+
+    #apex-toast {
+      position: fixed; left: 18px; bottom: 18px; z-index: 95;
+      background: var(--bg-card); border: 1px solid var(--emerald); color: var(--text);
+      padding: 12px 16px; border-radius: 12px; font-size: 0.85rem; font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5); display: none; max-width: 340px;
+    }
+    #apex-toast.show { display: block; }
+    #apex-toast.error { border-color: var(--danger); color: #fecaca; }
+
+    #drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 70; display: none; }
+    #drawer-backdrop.open { display: block; }
+    #apex-drawer {
+      position: fixed; top: 0; right: -360px; width: min(330px, 90vw); height: 100vh;
+      background: var(--bg-elevated); border-left: 1px solid var(--border);
+      z-index: 80; padding: 18px; overflow-y: auto; transition: right 0.22s ease;
+    }
+    #apex-drawer.open { right: 0; }
+
+    #chat-bubble {
+      position: fixed; right: 20px; bottom: 20px; z-index: 75;
+      width: 54px; height: 54px; border-radius: 999px;
+      background: var(--gold); color: #121417; font-size: 1.4rem;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.45); cursor: pointer; border: none;
+    }
+    #chat-panel {
+      position: fixed; right: 20px; bottom: 84px; z-index: 75;
+      width: min(340px, 92vw); display: none;
+    }
+    #chat-panel.open { display: block; }
+  </style>
 </head>
 <body>
-  <header class="site-header">
-  <div class="container header-inner">
-    <a class="brand" href="index.html"><span class="brand-dot"></span>APEXVAULT CAPITAL</a>
-    <nav class="nav-links">
-      <a href="index.html" class="active">Overview</a>
-      <a href="strategies.html">Strategies</a>
-      <a href="tracker.html">Tracker</a>
-      <a href="security.html">Security</a>
-      <a href="settings.html" data-user-only style="display:none">Settings</a>
-      <a href="admin.html" data-admin-only style="display:none">Admin</a>
-      <a href="auth.html" class="btn btn-sm btn-primary" data-auth-link>Sign In</a>
-    </nav>
-    <button id="menu-btn" class="menu-btn" aria-label="Open Navigation">&#9776;</button>
-  </div>
-</header>
-<div id="drawer-backdrop" class="drawer-backdrop"></div>
-<aside id="apex-drawer" class="drawer" aria-label="Site Navigation">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-    <strong style="letter-spacing:0.06em">APEXVAULT MENU</strong>
-    <button id="drawer-close" class="btn btn-sm">&#10005;</button>
-  </div>
-  <div class="drawer-auth">
-    <a href="auth.html?mode=signin" class="btn btn-sm">Log In</a>
-    <a href="auth.html?mode=register" class="btn btn-sm btn-gold">Sign Up</a>
-  </div>
-  <input id="drawer-search" class="input drawer-search" placeholder="Search Vault, Strategy, Tracker..." />
-  <a class="drawer-item" data-nav-item href="index.html"><span>Overview &amp; TVL</span><span>&rsaquo;</span></a>
-  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-vault"><span>Vault &amp; Custody</span><span>&#9662;</span></button>
-  <div id="sub-vault" class="drawer-sub">
-    <a href="strategies.html">Institutional Strategies</a>
-    <a href="tracker.html">On-Chain Wallet Tracker</a>
-    <a href="dashboard.html">Client Dashboard</a>
-  </div>
-  <button class="drawer-item" data-nav-item style="width:100%;background:none;border-left:none;border-right:none;border-top:none;cursor:pointer" data-sub-toggle="sub-sec"><span>Security &amp; Controls</span><span>&#9662;</span></button>
-  <div id="sub-sec" class="drawer-sub">
-    <a href="security.html">MPC &amp; RLS Controls</a>
-    <a href="settings.html">Account &amp; Inviter Settings</a>
-    <a href="admin.html" data-admin-only style="display:none">Admin Control Plane</a>
-  </div>
-  <div class="drawer-row-between">
-    <span>Theme</span>
-    <div class="theme-pill">
-      <button type="button" data-theme-btn="light" onclick="setApexTheme('light')">&#9728;</button>
-      <button type="button" data-theme-btn="dark" class="active" onclick="setApexTheme('dark')">&#9790;</button>
+  <!-- Global Announcement Bar -->
+  <div class="text-[11px] sm:text-xs py-1.5 px-4 flex items-center justify-between gap-3 border-b" style="background:rgba(240,185,11,0.08);border-color:var(--border);color:var(--gold);">
+    <div class="truncate font-medium">
+      📍 <strong>Anchorage, Alaska, USA • Toronto, Canada</strong> • © 2026 ApexVault Capital • <span id="announcement-text">Institutional Liquidity &amp; 1:1 Proof-of-Reserves Live</span>
     </div>
+    <span class="hidden md:inline-flex items-center gap-1.5 whitespace-nowrap font-semibold" style="color:var(--emerald);">
+      <span class="w-1.5 h-1.5 rounded-full pulse-dot" style="background:var(--emerald);"></span>
+      0.0 Pip Raw Spreads • SOC 2 Type II
+    </span>
   </div>
-  <div class="drawer-row-between">
-    <span>Currency</span>
-    <select style="width:auto;padding:5px 10px;font-size:0.82rem" onchange="setApexCurrency(this.value)">
-      <option value="USD">USD</option>
-      <option value="NGN">NGN</option>
-      <option value="EUR">EUR</option>
-    </select>
-  </div>
-  <a class="drawer-item" data-nav-item href="security.html#support"><span>24/7 Concierge Support</span><span>&rsaquo;</span></a>
-</aside>
-  <main class="container">
-    <section class="hero">
-      <span class="badge badge-gold">Institutional Capital &amp; Treasury Desk</span>
-      <h1>Precision Capital Allocation Across Digital Asset Markets</h1>
-      <p>Track real-time portfolio allocation, multi-strategy capital movement, and verified on-chain treasury settlements from one unified platform.</p>
-      <div class="hero-actions">
-        <a href="auth.html?mode=register" class="btn btn-primary">Open Client Account</a>
-        <a href="strategies.html" class="btn">Explore Strategies</a>
-      </div>
-      <div class="grid grid-3" style="text-align:left">
-        <div class="card"><div class="kpi-label">Assets Under Management (TVL)</div><div class="kpi-value">$42.8M</div></div>
-        <div class="card"><div class="kpi-label">Target Custody Yield</div><div class="kpi-value kpi-gold">6.2% – 14.8%</div></div>
-        <div class="card"><div class="kpi-label">Average Settlement SLA</div><div class="kpi-value kpi-cyan">&lt; 15 min</div></div>
-      </div>
 
-      <div class="trust-strip">
-        <div class="trust-pill"><div class="kpi-label">Global Clients &amp; Accounts</div><div class="trust-num">340,011,032*</div><div class="muted" style="font-size:0.78rem">Benchmark scale indicator</div></div>
-        <div class="trust-pill"><div class="kpi-label">SAFU Reserve Protected</div><div class="trust-num">$229,433,449</div><div class="muted" style="font-size:0.78rem">7,488,223 incidents covered</div></div>
-        <div class="trust-pill"><div class="kpi-label">Custody Ranking</div><div class="trust-num">#1 Reserves</div><div class="muted" style="font-size:0.78rem">Zero-trust MPC &amp; RLS</div></div>
-      </div>
-    </section>
+  <!-- 1. TOP NAVIGATION BAR (sticky, glass-dark) -->
+  <header class="sticky top-0 z-50 border-b backdrop-blur-md" style="background:rgba(5,10,8,0.92);border-color:var(--border);">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-6">
+        <button type="button" onclick="navigate('home')" class="flex items-center gap-2.5 text-left">
+          <span class="w-3 h-3 rounded-full pulse-dot" style="background:var(--emerald);"></span>
+          <span class="font-extrabold tracking-widest text-base sm:text-lg">APEXVAULT <span class="text-xs font-semibold hidden sm:inline" style="color:var(--gold);">CAPITAL</span></span>
+        </button>
 
-    <section class="section">
-      <div class="grid grid-2">
-        <div class="card">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-            <h2 style="margin:0;font-size:1.15rem">Capital Allocation Breakdown</h2>
-            <span class="badge">Live Weighting</span>
-          </div>
-          <div class="donut-wrap">
-            <div class="donut"></div>
-            <ul class="legend">
-              <li><span class="legend-left"><i class="swatch" style="background:#10b981"></i>USDT / USDC Treasury</span><span class="mono">42%</span></li>
-              <li><span class="legend-left"><i class="swatch" style="background:#f0b90b"></i>Bitcoin (BTC)</span><span class="mono">26%</span></li>
-              <li><span class="legend-left"><i class="swatch" style="background:#22c7e8"></i>Ethereum (ETH)</span><span class="mono">20%</span></li>
-              <li><span class="legend-left"><i class="swatch" style="background:#0e7a57"></i>L2 Yield (ARB/BASE)</span><span class="mono">12%</span></li>
-            </ul>
-          </div>
-        </div>
-        <div class="card">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-            <h2 style="margin:0;font-size:1.15rem">Portfolio Performance Movement</h2>
-            <div style="display:flex;gap:6px">
-              <button class="btn btn-sm" onclick="setPerf('7D', this)">7D</button>
-              <button class="btn btn-sm btn-primary" onclick="setPerf('30D', this)">30D</button>
-              <button class="btn btn-sm" onclick="setPerf('90D', this)">90D</button>
+        <nav class="hidden lg:flex items-center gap-5 text-sm font-medium" style="color:var(--muted);">
+          <!-- Trading Dropdown -->
+          <div class="nav-dropdown">
+            <button type="button" class="hover:text-white py-2 flex items-center gap-1">Trading <span class="text-[10px]">▾</span></button>
+            <div class="nav-dropdown-menu">
+              <button type="button" onclick="navigateAsset('Cryptocurrencies')">Cryptocurrencies</button>
+              <button type="button" onclick="navigateAsset('Forex')">Forex</button>
+              <button type="button" onclick="navigateAsset('Shares')">Shares</button>
+              <button type="button" onclick="navigateAsset('Indices')">Indices</button>
+              <button type="button" onclick="navigateAsset('ETFs')">ETFs</button>
+              <button type="button" onclick="navigateAsset('Commodities')">Commodities</button>
             </div>
           </div>
-          <p class="muted" id="perf-summary" style="font-size:0.86rem;margin-top:0"></p>
-          <div id="perf-bars" style="display:flex;align-items:flex-end;gap:8px;height:145px;padding-top:16px"></div>
-        </div>
-      </div>
-    </section>
 
-    <section class="section">
-      <div class="card">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
-          <div>
-            <h2 style="margin:0;font-size:1.15rem">Sample Account Activity Feed</h2>
-            <p class="muted" style="margin:4px 0 0;font-size:0.84rem">Illustrative preview dataset stamped relative to current UTC time.</p>
+          <!-- System Dropdown -->
+          <div class="nav-dropdown">
+            <button type="button" class="hover:text-white py-2 flex items-center gap-1">System <span class="text-[10px]">▾</span></button>
+            <div class="nav-dropdown-menu">
+              <button type="button" onclick="navigate('terminal')">Trade Terminal</button>
+              <button type="button" onclick="navigate('home', null, 'copy-trading')">Copy Trading</button>
+              <button type="button" onclick="navigate('home', null, 'tools')">Automated Trading</button>
+            </div>
           </div>
-          <div style="display:flex;gap:8px;align-items:center">
-            <span class="badge badge-gold">Demo</span>
-            <button id="toggle-scroll" class="btn btn-sm" onclick="toggleFeed()">Pause Scroll</button>
+
+          <!-- Company Dropdown -->
+          <div class="nav-dropdown">
+            <button type="button" class="hover:text-white py-2 flex items-center gap-1">Company <span class="text-[10px]">▾</span></button>
+            <div class="nav-dropdown-menu">
+              <button type="button" onclick="navigate('home', null, 'about')">About Us</button>
+              <button type="button" onclick="navigate('home', null, 'why-us')">Why Us</button>
+              <button type="button" onclick="navigate('info', 'faq')">FAQ</button>
+              <button type="button" onclick="navigate('info', 'regulation')">Legal &amp; Regulation</button>
+            </div>
           </div>
+
+          <button type="button" onclick="navigate('info', 'education')" class="hover:text-white">Education</button>
+          <button type="button" onclick="navigate('info', 'contact')" class="hover:text-white">Contact</button>
+          <span id="admin-nav-slot"></span>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select id="header-currency-select" onchange="setCurrency(this.value)" class="hidden sm:block apex-input !w-20 !py-1.5 !px-2 text-xs mono font-semibold">
+          <option value="USD">USD</option>
+          <option value="CAD">CAD</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+        </select>
+        <button type="button" onclick="toggleTheme()" class="btn-outline px-2.5 py-1.5 text-xs" title="Toggle Dark/Light Theme">🌓</button>
+        <div id="header-auth-controls" class="hidden sm:flex items-center gap-2"></div>
+        <button type="button" onclick="toggleDrawer(true)" class="lg:hidden btn-outline px-2.5 py-1.5 text-sm" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <div id="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+  <aside id="apex-drawer">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2 font-extrabold tracking-widest text-sm">
+        <span class="w-2.5 h-2.5 rounded-full" style="background:var(--emerald);"></span> APEXVAULT
+      </div>
+      <button type="button" onclick="toggleDrawer(false)" class="btn-outline px-2.5 py-1 text-xs">✕</button>
+    </div>
+    <div class="flex flex-col gap-1 text-sm mb-4">
+      <button type="button" onclick="navigate('home');toggleDrawer(false)" class="text-left px-3 py-2 rounded-lg hover:bg-emerald-500/10">Home</button>
+      <button type="button" onclick="navigate('terminal');toggleDrawer(false)" class="text-left px-3 py-2 rounded-lg hover:bg-emerald-500/10">Trade Terminal</button>
+      <div class="px-3 pt-2 pb-1 text-[10px] uppercase font-bold" style="color:var(--muted);">Trading</div>
+      <button type="button" onclick="navigateAsset('Cryptocurrencies');toggleDrawer(false)" class="text-left px-4 py-1.5 text-xs">Cryptocurrencies</button>
+      <button type="button" onclick="navigateAsset('Forex');toggleDrawer(false)" class="text-left px-4 py-1.5 text-xs">Forex</button>
+      <button type="button" onclick="navigateAsset('Shares');toggleDrawer(false)" class="text-left px-4 py-1.5 text-xs">Shares</button>
+      <button type="button" onclick="navigateAsset('Indices');toggleDrawer(false)" class="text-left px-4 py-1.5 text-xs">Indices</button>
+      <button type="button" onclick="navigateAsset('ETFs');toggleDrawer(false)" class="text-left px-4 py-1.5 text-xs">ETFs</button>
+      <button type="button" onclick="navigateAsset('Commodities');toggleDrawer(false)" class="text-left px-4 py-1.5 text-xs">Commodities</button>
+      <div class="px-3 pt-2 pb-1 text-[10px] uppercase font-bold" style="color:var(--muted);">Resources</div>
+      <button type="button" onclick="navigate('info','education');toggleDrawer(false)" class="text-left px-4 py-1.5 text-xs">Education</button>
+      <button type="button" onclick="navigate('info','faq');toggleDrawer(false)" class="text-left px-4 py-1.5 text-xs">FAQ</button>
+      <button type="button" onclick="navigate('info','regulation');toggleDrawer(false)" class="text-left px-4 py-1.5 text-xs">Legal &amp; Regulation</button>
+      <button type="button" onclick="navigate('info','contact');toggleDrawer(false)" class="text-left px-4 py-1.5 text-xs">Contact</button>
+      <div id="drawer-admin-slot"></div>
+    </div>
+    <div class="border-t pt-4 flex flex-col gap-3" style="border-color:var(--border);">
+      <div class="flex items-center justify-between text-xs">
+        <span style="color:var(--muted);">Currency</span>
+        <select id="drawer-currency-select" onchange="setCurrency(this.value)" class="apex-input !w-24 !py-1 !px-2 text-xs mono">
+          <option value="USD">USD</option><option value="CAD">CAD</option><option value="EUR">EUR</option><option value="GBP">GBP</option>
+        </select>
+      </div>
+      <div id="drawer-auth-controls" class="flex flex-col gap-2"></div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main id="app-root" class="min-h-[75vh]"></main>
+
+  <!-- 3. FOOTER (NO Admin link ever shown) -->
+  <footer class="border-t mt-16 px-4 py-12" style="border-color:var(--border);background:var(--bg-elevated);color:var(--muted);">
+    <div class="max-w-7xl mx-auto grid sm:grid-cols-2 lg:grid-cols-5 gap-8 text-xs">
+      <div class="lg:col-span-2 flex flex-col gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full" style="background:var(--emerald);"></span>
+          <span class="font-extrabold tracking-widest text-sm" style="color:var(--text);">APEXVAULT CAPITAL</span>
         </div>
-        <div class="table-wrap" style="max-height:280px;overflow-y:auto" id="feed-wrap">
-          <table>
-            <thead><tr><th>Account</th><th>Entity</th><th>Desk</th><th>Network</th><th>Amount</th><th>UTC</th></tr></thead>
-            <tbody id="feed-body"></tbody>
-          </table>
+        <p class="max-w-sm">Institutional multi-asset brokerage, deep liquidity execution, copy trading, and cold-storage crypto custody.</p>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full w-fit" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text);">
+          📍 Anchorage, Alaska, USA • Toronto, Canada • 2026
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <span class="px-2.5 py-1 rounded-md border mono text-[10px]" style="border-color:var(--border);">🌐 Web</span>
+          <span class="px-2.5 py-1 rounded-md border mono text-[10px]" style="border-color:var(--border);">🪟 Windows</span>
+          <span class="px-2.5 py-1 rounded-md border mono text-[10px]" style="border-color:var(--border);">🤖 Android</span>
+          <span class="px-2.5 py-1 rounded-md border mono text-[10px]" style="border-color:var(--border);"> iOS</span>
         </div>
       </div>
-    </section>
-  </main>
-  <footer class="site-footer">
-  <div class="container">
-    <details class="footer-group"><summary>Community and Learning<span>+</span></summary><div class="footer-links"><a href="strategies.html">Vault Research</a><a href="tracker.html">On-Chain Explorer</a></div></details>
-    <details class="footer-group"><summary>Business and Partners<span>+</span></summary><div class="footer-links"><a href="auth.html?mode=register">Institutional Onboarding</a><a href="settings.html">Inviter / Referral Code</a></div></details>
-    <details class="footer-group"><summary>Prices and Market Data<span>+</span></summary><div class="footer-links"><a href="index.html">Allocation Weights</a><a href="tracker.html">Watchlist</a></div></details>
-    <details class="footer-group"><summary>Security and Support<span>+</span></summary><div class="footer-links"><a href="security.html">MPC &amp; RLS</a><a href="security.html#faq">FAQ</a><a href="settings.html">Privacy Settings</a></div></details>
-    <div class="social-row">
-      <span class="social-chip">X</span><span class="social-chip">Telegram</span><span class="social-chip">Discord</span><span class="social-chip">YouTube</span><span class="social-chip">GitHub</span>
+
+      <div class="flex flex-col gap-2">
+        <h4 class="font-bold uppercase tracking-wider mb-1" style="color:var(--text);">Quick Links</h4>
+        <button type="button" onclick="navigate('home', null, 'about')" class="text-left hover:text-yellow-400">About Us</button>
+        <button type="button" onclick="navigate('home', null, 'why-us')" class="text-left hover:text-yellow-400">Why Choose Us</button>
+        <button type="button" onclick="navigate('info', 'education')" class="text-left hover:text-yellow-400">Education</button>
+        <button type="button" onclick="navigate('info', 'contact')" class="text-left hover:text-yellow-400">Contact</button>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <h4 class="font-bold uppercase tracking-wider mb-1" style="color:var(--text);">Trading</h4>
+        <button type="button" onclick="navigateAsset('Cryptocurrencies')" class="text-left hover:text-yellow-400">Cryptocurrencies</button>
+        <button type="button" onclick="navigateAsset('Forex')" class="text-left hover:text-yellow-400">Forex</button>
+        <button type="button" onclick="navigateAsset('Shares')" class="text-left hover:text-yellow-400">Shares</button>
+        <button type="button" onclick="navigateAsset('Indices')" class="text-left hover:text-yellow-400">Indices</button>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <h4 class="font-bold uppercase tracking-wider mb-1" style="color:var(--text);">Your Account</h4>
+        <button type="button" onclick="navigate('auth', 'signin')" class="text-left hover:text-yellow-400">Log In</button>
+        <button type="button" onclick="navigate('auth', 'register')" class="text-left hover:text-yellow-400">Create Account</button>
+        <button type="button" onclick="loginDemo()" class="text-left hover:text-yellow-400">Demo Account</button>
+        <button type="button" onclick="navigate('info', 'faq')" class="text-left hover:text-yellow-400">Help Center</button>
+      </div>
     </div>
-    <div style="text-align:center">ApexVault Capital &bull; Institutional Custody &amp; Digital Asset Management</div>
+
+    <div class="max-w-7xl mx-auto mt-10 pt-5 border-t flex flex-wrap items-center justify-between gap-4 text-[11px]" style="border-color:var(--border);">
+      <div class="flex flex-wrap gap-4">
+        <button type="button" onclick="navigate('info', 'regulation')" class="hover:text-white">Terms &amp; Conditions</button>
+        <button type="button" onclick="navigate('info', 'regulation')" class="hover:text-white">Privacy Policy</button>
+        <button type="button" onclick="navigate('info', 'regulation')" class="hover:text-white">Legal Documents</button>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="javascript:void(0)" onclick="showToast('Follow @ApexVaultCap on X')" class="hover:text-white">Twitter / X</a>
+        <a href="javascript:void(0)" onclick="showToast('ApexVault Capital on LinkedIn')" class="hover:text-white">LinkedIn</a>
+        <a href="javascript:void(0)" onclick="navigate('info', 'contact')" class="hover:text-white">Email Desk</a>
+      </div>
+      <div>© 2026 ApexVault Capital. Trading leveraged products involves risk.</div>
+    </div>
+  </footer>
+
+  <!-- Floating Live-Chat Concierge Bubble -->
+  <button id="chat-bubble" type="button" onclick="toggleChat()" aria-label="Live Support">💬</button>
+  <div id="chat-panel" class="apex-panel p-4 shadow-2xl">
+    <div class="flex items-center justify-between mb-2">
+      <div class="font-bold text-sm">🎧 Live Concierge Desk</div>
+      <button type="button" onclick="toggleChat()" class="btn-outline px-2 py-0.5 text-xs">✕</button>
+    </div>
+    <p class="text-xs mb-3" style="color:var(--muted);">Online 24/7 • Anchorage &amp; Toronto</p>
+    <div id="quick-chat-messages" class="max-h-40 overflow-y-auto flex flex-col gap-2 mb-3 text-xs">
+      <div class="p-2.5 rounded-lg" style="background:var(--bg);border:1px solid var(--border);">Welcome to ApexVault Capital! How can our trading desk assist you today?</div>
+    </div>
+    <form onsubmit="handleQuickChat(event)" class="flex gap-2">
+      <input id="quick-chat-input" required placeholder="Type a message..." class="apex-input !py-2 text-xs flex-1" />
+      <button type="submit" class="btn-gold px-3 py-2 text-xs">Send</button>
+    </form>
   </div>
-</footer>
-  <div id="cookie-banner" class="cookie-banner">
-  <div style="font-weight:700;margin-bottom:4px">Privacy &amp; Strictly Necessary Cookies</div>
-  <p class="muted" style="margin:0;font-size:0.84rem">We use strictly necessary storage to keep sessions and security telemetry reliable, plus optional preferences.</p>
-  <div class="cookie-actions">
-    <button type="button" class="btn btn-gold btn-block" onclick="setCookieConsent('accepted')">Accept Cookies &amp; Continue</button>
-    <button type="button" class="btn btn-block" onclick="setCookieConsent('essential_only')">Reject Additional Cookies</button>
-    <a href="settings.html" class="btn btn-sm" style="align-self:center;border:none;background:none">Manage Cookies</a>
-  </div>
-</div>
-<button id="support-fab" class="support-fab" aria-label="24/7 Concierge Support" title="24/7 Support">&#127911;</button>
-<div id="support-modal" class="support-modal">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <strong style="font-size:0.92rem">24/7 Concierge Desk</strong>
-    <span class="badge">Online</span>
-  </div>
-  <p class="muted" style="font-size:0.82rem;margin:0 0 10px">Custody, onboarding, or referral/inviter assistance.</p>
-  <a href="auth.html?mode=register" class="btn btn-sm btn-primary btn-block" style="margin-bottom:6px">Start Onboarding</a>
-  <a href="security.html#faq" class="btn btn-sm btn-block">Browse FAQs</a>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/config.js"></script>
-<script src="assets/js/supabase-client.js"></script>
-<script src="assets/js/app.js"></script>
+
+  <!-- Toast -->
+  <div id="apex-toast"></div>
+
   <script>
-    const perfData = {
-      "7D":  { label: "7-Day Net Return: +1.18% • Sharpe 2.55 • Max Drawdown -0.32%", bars: [45,52,49,61,68,72,78] },
-      "30D": { label: "30-Day Net Return: +4.82% • Sharpe 2.41 • Max Drawdown -1.14%", bars: [38,44,41,54,58,63,60,72,79,84,81,90] },
-      "90D": { label: "90-Day Net Return: +12.64% • Sharpe 2.28 • Max Drawdown -2.05%", bars: [28,34,42,39,51,58,66,62,74,80,88,96] }
-    };
-    function setPerf(range, btn) {
-      const d = perfData[range];
-      document.getElementById("perf-summary").innerHTML = d.label;
-      document.getElementById("perf-bars").innerHTML = d.bars.map(h => `<div style="flex:1;height:${h}%;background:linear-gradient(180deg,#22c58b,#0a4733);border-radius:6px 6px 2px 2px"></div>`).join("");
-      if (btn) {
-        btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("btn-primary"));
-        btn.classList.add("btn-primary");
+    (function () {
+      const STORAGE_KEY = 'apexvault_nordstone_2026_v1';
+      const RATES = { USD: 1, CAD: 1.38, EUR: 0.92, GBP: 0.79 };
+      const SYMBOLS = { USD: '$', CAD: 'CA$', EUR: '€', GBP: '£' };
+
+      const CRYPTO_MARKETS = [
+        { symbol: 'BTC', name: 'Bitcoin', price: 96420.50, change: 2.84, vol: '38.4B', spread: '0.02%' },
+        { symbol: 'ETH', name: 'Ethereum', price: 3482.15, change: 1.92, vol: '19.2B', spread: '0.03%' },
+        { symbol: 'BNB', name: 'BNB', price: 712.40, change: 4.15, vol: '2.8B', spread: '0.04%' },
+        { symbol: 'SOL', name: 'Solana', price: 218.65, change: -0.94, vol: '6.1B', spread: '0.04%' },
+        { symbol: 'XRP', name: 'Ripple', price: 2.48, change: 5.12, vol: '8.7B', spread: '0.05%' },
+        { symbol: 'ADA', name: 'Cardano', price: 1.12, change: 3.40, vol: '2.1B', spread: '0.05%' },
+        { symbol: 'USDT', name: 'Tether USD', price: 1.00, change: 0.01, vol: '74.5B', spread: '0.00%' },
+        { symbol: 'USDC', name: 'USD Coin', price: 1.00, change: 0.00, vol: '9.3B', spread: '0.00%' }
+      ];
+
+      const INVESTMENT_PLANS = [
+        { id: 'Beginner', name: 'Beginner', min: 250, apy: '6.5% – 9.0%', leverage: '1:50', spread: 'From 1.2 pips', perks: ['Web & Mobile Platform', 'Daily Market Briefing', 'Standard Support'] },
+        { id: 'Standard', name: 'Standard', min: 1000, apy: '9.0% – 12.5%', leverage: '1:100', spread: 'From 0.8 pips', perks: ['Copy Trading Access', 'Weekly Webinars', 'Priority Execution'] },
+        { id: 'Advanced', name: 'Advanced', min: 5000, apy: '12.5% – 16.0%', leverage: '1:200', spread: 'From 0.4 pips', perks: ['400+ Copy Strategies', 'TradingView Pro Signals', 'Dedicated Analyst'] },
+        { id: 'Business', name: 'Business', min: 15000, apy: '15.0% – 19.5%', leverage: '1:300', spread: 'From 0.2 pips', perks: ['Multi-Account Management', 'API Trading Desk', 'Lower Swap Rates'] },
+        { id: 'Premium', name: 'Premium', min: 50000, apy: '18.0% – 24.0%', leverage: '1:400', spread: 'Raw 0.0 pips', perks: ['Institutional Liquidity', 'Private OTC Desk', '24/7 Concierge'] },
+        { id: 'Diamond', name: 'Diamond', min: 100000, apy: '22.0% – 28.0%', leverage: '1:500', spread: 'Raw 0.0 pips', perks: ['Custom Algorithmic Bots', 'Same-Day Wire Priority', 'VIP Executive Events'] },
+        { id: 'CashBack', name: 'CashBack', min: 2500, apy: 'Up to 18% Rebate', leverage: '1:200', spread: 'From 0.5 pips', perks: ['Volume-Based Cashback', 'Auto-Rebate Payouts', 'Instant Withdrawal'] }
+      ];
+
+      const ASSET_CLASSES = {
+        Cryptocurrencies: [
+          { pair: 'BTC/USD', bid: '96,418.20', ask: '96,420.50', spread: '0.02%', change: '+2.84%' },
+          { pair: 'ETH/USD', bid: '3,480.90', ask: '3,482.15', spread: '0.03%', change: '+1.92%' },
+          { pair: 'XRP/USD', bid: '2.478', ask: '2.480', spread: '0.05%', change: '+5.12%' },
+          { pair: 'ADA/USD', bid: '1.119', ask: '1.120', spread: '0.05%', change: '+3.40%' }
+        ],
+        Forex: [
+          { pair: 'EUR/USD', bid: '1.0842', ask: '1.0843', spread: '0.1 pips', change: '+0.24%' },
+          { pair: 'GBP/USD', bid: '1.2691', ask: '1.2693', spread: '0.2 pips', change: '+0.18%' },
+          { pair: 'USD/JPY', bid: '154.22', ask: '154.24', spread: '0.2 pips', change: '-0.31%' },
+          { pair: 'USD/CAD', bid: '1.3810', ask: '1.3812', spread: '0.2 pips', change: '+0.09%' }
+        ],
+        Shares: [
+          { pair: 'AAPL', bid: '229.40', ask: '229.48', spread: '$0.08', change: '+1.12%' },
+          { pair: 'MSFT', bid: '428.10', ask: '428.25', spread: '$0.15', change: '+0.85%' },
+          { pair: 'NVDA', bid: '141.60', ask: '141.72', spread: '$0.12', change: '+3.21%' },
+          { pair: 'TSLA', bid: '346.20', ask: '346.45', spread: '$0.25', change: '-0.74%' }
+        ],
+        Indices: [
+          { pair: 'US500', bid: '5,982.4', ask: '5,983.0', spread: '0.6 pts', change: '+0.62%' },
+          { pair: 'US30', bid: '43,910', ask: '43,914', spread: '4.0 pts', change: '+0.41%' },
+          { pair: 'NAS100', bid: '20,842', ask: '20,844', spread: '2.0 pts', change: '+1.08%' },
+          { pair: 'TSX60', bid: '1,488.2', ask: '1,489.0', spread: '0.8 pts', change: '+0.35%' }
+        ],
+        ETFs: [
+          { pair: 'SPY', bid: '596.80', ask: '596.85', spread: '$0.05', change: '+0.61%' },
+          { pair: 'QQQ', bid: '509.40', ask: '509.48', spread: '$0.08', change: '+1.05%' },
+          { pair: 'IBIT', bid: '54.22', ask: '54.25', spread: '$0.03', change: '+2.79%' },
+          { pair: 'GLD', bid: '248.10', ask: '248.18', spread: '$0.08', change: '+0.48%' }
+        ],
+        Commodities: [
+          { pair: 'XAU/USD (Gold)', bid: '2,684.20', ask: '2,684.50', spread: '$0.30', change: '+0.72%' },
+          { pair: 'XAG/USD (Silver)', bid: '31.42', ask: '31.45', spread: '$0.03', change: '+1.18%' },
+          { pair: 'WTI Crude Oil', bid: '71.85', ask: '71.89', spread: '$0.04', change: '-0.45%' },
+          { pair: 'Natural Gas', bid: '3.24', ask: '3.25', spread: '$0.01', change: '+2.10%' }
+        ]
+      };
+
+      const CURRENCIES = ['EUR','USD','GBP','JPY','CAD','AUD','CHF','NZD'];
+
+      function nowUtc() {
+        return new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
       }
-    }
-    setPerf("30D");
-    const feedRows = [
-      ["ACC-1007","Nadia B.","Desk #107","ETH","$1,000"],["ACC-1008","Levi M.","Treasury #108","ETH","$1,000"],
-      ["ACC-1009","Noah K.","Account #109","BTC","$5,000"],["ACC-1010","Mateus N.","Vault #110","BASE","$1,000"],
-      ["ACC-1011","Mateus K.","Fund #111","ARB","$500"],["ACC-1012","Levi K.","Node #112","ARB","$25,000"]
-    ];
-    const now = new Date();
-    document.getElementById("feed-body").innerHTML = feedRows.map((r, i) => {
-      const t = new Date(now.getTime() - i * 4 * 60000).toISOString().slice(11, 16) + "Z";
-      return `<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td class="mono muted">${r[2]}</td><td><span class="badge badge-cyan">${r[3]}</span></td><td class="mono">${r[4]}</td><td class="mono muted">${t}</td></tr>`;
-    }).join("");
-    let paused = false;
-    function toggleFeed() { paused = !paused; document.getElementById("toggle-scroll").textContent = paused ? "Resume Scroll" : "Pause Scroll"; }
-    setInterval(() => { if (paused) return; const w = document.getElementById("feed-wrap"); if (w) w.scrollTop = (w.scrollTop + 1 >= w.scrollHeight - w.clientHeight) ? 0 : w.scrollTop + 1; }, 80);
+
+      function defaultState() {
+        return {
+          theme: 'dark',
+          currency: 'USD',
+          currentUserEmail: null,
+          accountMode: 'real',
+          btcTimeframe: '1D',
+          selectedPlan: 'Standard',
+          tradePair: 'BTC',
+          tradeSide: 'buy',
+          proofPage: 1,
+          adminTab: 'deposits',
+          announcement: 'Institutional Liquidity & 1:1 Proof-of-Reserves Live',
+          wallets: [],
+          users: [],
+          deposits: [],
+          withdrawals: [],
+          invoices: [],
+          trades: [],
+          testimonials: [
+            { id: 1, name: 'Michael Chen', location: 'Toronto, Canada', payout: 42500, asset: 'USDT', txid: 'T9x4...8f21', rating: 5, quote: 'Instant TXID verification and smooth monthly withdrawal settlement directly to my cold wallet.' },
+            { id: 2, name: 'Sarah Jenkins', location: 'Anchorage, AK, USA', payout: 18900, asset: 'BTC', txid: 'bc1q...4e09', rating: 5, quote: 'Copy trading and automated yield vaults made diversifying across crypto and forex effortless.' },
+            { id: 3, name: 'David Morales', location: 'Seattle, WA, USA', payout: 31200, asset: 'ETH', txid: '0x7a...1c44', rating: 5, quote: 'Transparent 1:1 Proof-of-Reserves, tight raw spreads, and responsive institutional support.' },
+            { id: 4, name: 'Hannah Brooks', location: 'Vancouver, Canada', payout: 15400, asset: 'USDC', txid: '0x3b...9a12', rating: 5, quote: 'Every deposit generated a verified invoice automatically. Best multi-asset desk in 2026.' },
+            { id: 5, name: 'Daniel Patel', location: 'New York, NY, USA', payout: 68200, asset: 'BTC', txid: 'bc1q...7d31', rating: 5, quote: 'Upgraded to the Premium plan and the 0.0 pip execution speed is genuinely unmatched.' },
+            { id: 6, name: 'Olivia Kowalski', location: 'Calgary, Canada', payout: 24750, asset: 'USDT', txid: 'T2k8...5b90', rating: 4, quote: 'Clean interface, reliable withdrawals, and great educational webinars for newer traders.' }
+          ]
+        };
+      }
+
+      let state = defaultState();
+      let route = 'home';
+      let subParam = null;
+      let authMode = 'signin';
+      let toastTimer = null;
+      let lastBtcPrice = CRYPTO_MARKETS[0].price;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) state = Object.assign(defaultState(), JSON.parse(raw));
+        } catch (e) { state = defaultState(); }
+        state.currentUserEmail = null;
+        state.users = [];
+        state.wallets = [];
+        state.deposits = [];
+        state.withdrawals = [];
+        state.invoices = [];
+        state.trades = [];
+      }
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+      window.currentUser = function () {
+        if (!state.currentUserEmail) return null;
+        return state.users.find(u => u.email.toLowerCase() === state.currentUserEmail.toLowerCase()) || null;
+      };
+      function fmtMoney(usd, decimals = 2) {
+        const cur = state.currency || 'USD';
+        return (SYMBOLS[cur] || '$') + (Number(usd || 0) * (RATES[cur] || 1)).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      }
+      function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+      window.showToast = function (msg, isError) {
+        const el = document.getElementById('apex-toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.className = 'show' + (isError ? ' error' : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.className = ''; }, 3400);
+      };
+      window.toggleTheme = function () {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        document.body.classList.toggle('light-theme', state.theme === 'light');
+        saveState();
+      };
+      window.setCurrency = function (cur) {
+        state.currency = RATES[cur] ? cur : 'USD';
+        saveState(); render();
+      };
+      window.toggleDrawer = function (open) {
+        document.getElementById('apex-drawer')?.classList.toggle('open', open);
+        document.getElementById('drawer-backdrop')?.classList.toggle('open', open);
+      };
+      window.toggleChat = function () {
+        document.getElementById('chat-panel')?.classList.toggle('open');
+      };
+      window.handleQuickChat = function (e) {
+        e.preventDefault();
+        const inp = document.getElementById('quick-chat-input');
+        const box = document.getElementById('quick-chat-messages');
+        if (!inp || !box) return;
+        const txt = inp.value.trim();
+        if (!txt) return;
+        box.innerHTML += `<div class="p-2.5 rounded-lg ml-6" style="background:var(--emerald-dim);border:1px solid var(--border);">${esc(txt)}</div>`;
+        inp.value = '';
+        setTimeout(() => {
+          box.innerHTML += `<div class="p-2.5 rounded-lg mr-4" style="background:var(--bg);border:1px solid var(--border);"><strong>Desk:</strong> Thanks for reaching out! Sign in to your Client Portal for instant deposit verification and dedicated account support.</div>`;
+          box.scrollTop = box.scrollHeight;
+        }, 450);
+        box.scrollTop = box.scrollHeight;
+      };
+      window.navigate = function (newRoute, param, anchorId) {
+        if (newRoute === 'auth') {
+          window.location.assign('/auth?mode=' + (param === 'register' ? 'register' : 'signin'));
+          return;
+        }
+        if (newRoute === 'dashboard') {
+          window.location.assign('/dashboard');
+          return;
+        }
+        if (newRoute === 'admin') {
+          window.location.assign('/admin');
+          return;
+        }
+        route = newRoute || 'home';
+        if (newRoute === 'auth' && param) authMode = param;
+        else subParam = param || null;
+        render();
+        if (anchorId) {
+          setTimeout(() => { document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth' }); }, 80);
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      };
+      window.navigateAsset = function (assetClass) {
+        route = 'asset';
+        subParam = assetClass;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        render();
+      };
+      window.selectPlan = function (planName) {
+        state.selectedPlan = planName;
+        saveState();
+        const u = window.currentUser();
+        if (!u) {
+          window.showToast(`${planName} plan selected — sign in to fund your vault`);
+          navigate('auth', 'register');
+        } else {
+          window.showToast(`${planName} plan pre-selected in Deposit form`);
+          navigate('dashboard');
+        }
+      };
+      window.copyText = function (text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); window.showToast('Copied ' + (label || 'address')); }
+        catch (e) { window.showToast('Copy failed', true); }
+        document.body.removeChild(ta);
+      };
+
+      function renderChrome() {
+        document.body.classList.toggle('light-theme', state.theme === 'light');
+        const ann = document.getElementById('announcement-text');
+        if (ann) ann.textContent = state.announcement;
+        const u = window.currentUser();
+        const isAdmin = Boolean(u && u.role === 'admin');
+
+        const adminSlot = document.getElementById('admin-nav-slot');
+        if (adminSlot) adminSlot.innerHTML = isAdmin ? `<button type="button" onclick="navigate('admin')" class="font-bold" style="color:var(--gold);">👑 Admin Desk</button>` : '';
+        const dAdminSlot = document.getElementById('drawer-admin-slot');
+        if (dAdminSlot) dAdminSlot.innerHTML = isAdmin ? `<button type="button" onclick="navigate('admin');toggleDrawer(false)" class="text-left px-3 py-2 font-bold" style="color:var(--gold);">👑 Admin Desk</button>` : '';
+
+        const authHtml = u
+          ? `<button type="button" onclick="navigate('dashboard')" class="btn-outline px-3 py-1.5 text-xs">Dashboard</button><button type="button" onclick="logout()" class="btn-gold px-3 py-1.5 text-xs">Sign Out</button>`
+          : `<button type="button" onclick="navigate('auth','signin')" class="btn-outline px-3 py-1.5 text-xs">Log In</button><button type="button" onclick="navigate('auth','register')" class="btn-gold px-3 py-1.5 text-xs">Sign Up</button>`;
+        const hc = document.getElementById('header-auth-controls');
+        const dc = document.getElementById('drawer-auth-controls');
+        if (hc) hc.innerHTML = authHtml;
+        if (dc) dc.innerHTML = authHtml;
+      }
+
+      // Draw sparkline for Live BTC/USD Card
+      function drawBtcSparkline() {
+        const canvas = document.getElementById('btc-sparkline');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(240, Math.floor(rect.width));
+        canvas.height = 110;
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const tfMap = { '1D': 0.015, '1W': 0.04, '1M': 0.09, '1Y': 0.35 };
+        const vol = tfMap[state.btcTimeframe] || 0.02;
+        const pts = [];
+        let p = CRYPTO_MARKETS[0].price * (1 - vol * 0.45);
+        for (let i = 0; i < 36; i++) {
+          p *= (1 + (Math.sin(i * 0.5) * 0.2 + 0.15) * (vol / 10));
+          pts.push(p);
+        }
+        pts.push(CRYPTO_MARKETS[0].price);
+        const min = Math.min(...pts), max = Math.max(...pts);
+        const range = max - min || 1;
+
+        ctx.beginPath();
+        pts.forEach((v, i) => {
+          const x = (i / (pts.length - 1)) * w;
+          const y = h - 10 - ((v - min) / range) * (h - 20);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, 'rgba(16,185,129,0.28)');
+        grad.addColorStop(1, 'rgba(16,185,129,0)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      // Draw candlestick chart for Trading Terminal
+      function drawCandlestick() {
+        const canvas = document.getElementById('terminal-chart');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(280, Math.floor(rect.width));
+        canvas.height = 240;
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const base = (CRYPTO_MARKETS.find(m => m.symbol === state.tradePair) || CRYPTO_MARKETS[0]).price;
+        const candles = [];
+        let cur = base * 0.96;
+        for (let i = 0; i < 32; i++) {
+          const open = cur;
+          const close = open * (1 + (Math.random() - 0.47) * 0.018);
+          const high = Math.max(open, close) * (1 + Math.random() * 0.008);
+          const low = Math.min(open, close) * (1 - Math.random() * 0.008);
+          candles.push({ open, close, high, low });
+          cur = close;
+        }
+        const maxH = Math.max(...candles.map(c => c.high));
+        const minL = Math.min(...candles.map(c => c.low));
+        const span = maxH - minL || 1;
+        const step = w / candles.length;
+
+        ctx.strokeStyle = 'rgba(142,163,154,0.12)';
+        for (let g = 1; g < 5; g++) {
+          const gy = (h / 5) * g;
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+        candles.forEach((c, i) => {
+          const x = i * step + step * 0.5;
+          const yH = h - 14 - ((c.high - minL) / span) * (h - 28);
+          const yL = h - 14 - ((c.low - minL) / span) * (h - 28);
+          const yO = h - 14 - ((c.open - minL) / span) * (h - 28);
+          const yC = h - 14 - ((c.close - minL) / span) * (h - 28);
+          const bull = c.close >= c.open;
+          ctx.strokeStyle = bull ? '#10b981' : '#ef4444';
+          ctx.fillStyle = bull ? '#10b981' : '#ef4444';
+          ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, yL); ctx.stroke();
+          ctx.fillRect(x - step * 0.28, Math.min(yO, yC), step * 0.56, Math.max(2, Math.abs(yC - yO)));
+        });
+      }
+
+      // 2. HOMEPAGE (All 19 sections in exact order)
+      function viewHome() {
+        const btc = CRYPTO_MARKETS[0];
+        const perPage = 3;
+        const totalPages = Math.max(1, Math.ceil(state.testimonials.length / perPage));
+        const page = Math.min(Math.max(1, state.proofPage), totalPages);
+        const testSlice = state.testimonials.slice((page - 1) * perPage, page * perPage);
+
+        return `
+          <!-- 1) Hero -->
+          <section class="max-w-7xl mx-auto px-4 pt-12 pb-10">
+            <div class="grid lg:grid-cols-12 gap-10 items-center">
+              <div class="lg:col-span-7">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold mb-5 badge-emerald">
+                  ● Innovative Trading Platform
+                </div>
+                <h1 class="text-4xl sm:text-6xl font-extrabold leading-[1.08] tracking-tight mb-5">
+                  Trade Global Markets With <span style="color:var(--gold);">Confidence</span>
+                </h1>
+                <p class="text-base sm:text-lg mb-7 max-w-xl" style="color:var(--muted);">
+                  Access forex, crypto, commodities, shares, and indices with institutional tight spreads, ultra-fast execution, and cold-storage custody protection.
+                </p>
+                <div class="flex flex-wrap gap-3">
+                  <button type="button" onclick="navigate('auth','register')" class="btn-gold px-7 py-3 text-sm">Create Account</button>
+                  <button type="button" onclick="navigate('auth','signin')" class="btn-outline px-7 py-3 text-sm">Login</button>
+                </div>
+              </div>
+
+              <!-- 2) Live BTC/USD Card -->
+              <div class="lg:col-span-5">
+                <div class="apex-panel p-6 shadow-2xl">
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                      <span class="badge-emerald text-[10px] px-2.5 py-0.5 rounded-full font-bold inline-flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full pulse-dot" style="background:var(--emerald);"></span> LIVE
+                      </span>
+                      <span class="font-bold text-sm">BTC / USD</span>
+                    </div>
+                    <span id="live-clock" class="mono text-[11px]" style="color:var(--muted);">${new Date().toUTCString().slice(17, 25)} UTC</span>
+                  </div>
+                  <div class="flex items-baseline justify-between gap-2 mb-3">
+                    <div id="live-btc-price" class="mono text-3xl font-extrabold">${fmtMoney(btc.price, 2)}</div>
+                    <span id="live-btc-chg" class="mono text-sm font-bold" style="color:${btc.change >= 0 ? 'var(--emerald)' : 'var(--danger)'};">${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%</span>
+                  </div>
+                  <div class="text-xs mb-3" style="color:var(--muted);">24h Volume: <strong class="mono" style="color:var(--text);">$${btc.vol}</strong> • Deep Liquidity</div>
+                  <div class="flex gap-1.5 mb-3">
+                    ${['1D','1W','1M','1Y'].map(tf => `<button type="button" onclick="state.btcTimeframe='${tf}';render()" class="px-3 py-1 rounded-md text-xs font-semibold ${state.btcTimeframe === tf ? 'btn-gold' : 'btn-outline'}">${tf}</button>`).join('')}
+                  </div>
+                  <div class="w-full overflow-hidden"><canvas id="btc-sparkline" height="110"></canvas></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3) Why Trade With Us -->
+          <section id="why-us" class="max-w-7xl mx-auto px-4 py-10">
+            <h2 class="text-2xl sm:text-3xl font-bold mb-6">Why Trade With Us</h2>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              ${[
+                ['🛠️', 'Trading Tools', 'Institutional charting, real-time heat maps, technical indicators, and risk calculators.'],
+                ['🌐', 'Trading Products', 'Over 1,200+ instruments spanning Forex, Crypto, Shares, Indices, ETFs, and Commodities.'],
+                ['⚡', 'Trading Platforms', 'Seamless execution across Web, Windows, Android, and iOS with sub-20ms latency.'],
+                ['💳', 'Funding Methods', 'Fast deposits and withdrawals via BTC, ETH, USDT, USDC, and institutional bank rails.']
+              ].map(([ic, t, d]) => `<div class="apex-card p-5"><div class="text-2xl mb-3">${ic}</div><h3 class="font-bold mb-1.5">${t}</h3><p class="text-xs leading-relaxed" style="color:var(--muted);">${d}</p></div>`).join('')}
+            </div>
+          </section>
+
+          <!-- 4) Market Analysis & Insights -->
+          <section class="max-w-7xl mx-auto px-4 py-10">
+            <h2 class="text-2xl sm:text-3xl font-bold mb-6">Market Analysis &amp; Insights</h2>
+            <div class="grid lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-7 apex-panel p-5">
+                <h3 class="font-bold text-sm mb-3 uppercase tracking-wider" style="color:var(--gold);">Live Market Overview</h3>
+                <div class="grid sm:grid-cols-2 gap-3">
+                  ${[
+                    ['EUR/USD', '1.0842', '+0.24%', true],
+                    ['XAU/USD', '2,684.20', '+0.72%', true],
+                    ['US500', '5,982.40', '+0.62%', true],
+                    ['BTC/USD', fmtMoney(btc.price, 2), `${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%`, btc.change >= 0]
+                  ].map(([sym, pr, ch, up]) => `
+                    <div class="apex-card p-3.5 flex items-center justify-between">
+                      <div><div class="font-bold text-sm">${sym}</div><div class="text-[11px]" style="color:var(--muted);">Spot Feed</div></div>
+                      <div class="text-right"><div class="mono font-bold text-sm">${pr}</div><div class="mono text-xs" style="color:${up ? 'var(--emerald)' : 'var(--danger)'};">${ch}</div></div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="lg:col-span-5 apex-panel p-5 flex flex-col justify-between">
+                <div>
+                  <span class="badge-emerald text-[10px] px-2.5 py-0.5 rounded-full font-semibold">Expert Market Analysis</span>
+                  <h3 class="font-bold text-lg mt-3 mb-2">Q4 2026 Multi-Asset Outlook</h3>
+                  <p class="text-xs leading-relaxed mb-4" style="color:var(--muted);">Institutional inflows into spot Bitcoin ETFs, resilient North American equities, and elevated gold demand continue shaping volatility windows across major forex pairs.</p>
+                </div>
+                <button type="button" onclick="navigate('info','education')" class="btn-outline py-2 text-xs w-fit px-4">Read Full Briefing →</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5) Diverse Trading Products -->
+          <section class="max-w-7xl mx-auto px-4 py-10">
+            <h2 class="text-2xl sm:text-3xl font-bold mb-6">Diverse Trading Products</h2>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              ${[
+                ['Forex', 'Trade 60+ major, minor & exotic currency pairs from 0.1 pips.'],
+                ['Shares', 'Access top US, Canadian & global equities with zero commission tiers.'],
+                ['Commodities', 'Energies, Gold, Silver, Crude Oil, and Natural Gas futures.'],
+                ['Indices', 'Speculate on US500, NAS100, US30, and TSX60 market benchmarks.']
+              ].map(([cat, desc]) => `
+                <div class="apex-card p-5 flex flex-col justify-between gap-4">
+                  <div><h3 class="font-bold text-lg mb-1.5">${cat === 'Commodities' ? 'Energies & Commodities' : cat}</h3><p class="text-xs" style="color:var(--muted);">${desc}</p></div>
+                  <button type="button" onclick="navigateAsset('${cat}')" class="text-xs font-bold text-left" style="color:var(--emerald);">Explore ${cat} →</button>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- 6) Cryptocurrency Trading -->
+          <section class="max-w-7xl mx-auto px-4 py-10">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <h2 class="text-2xl sm:text-3xl font-bold">Cryptocurrency Trading</h2>
+              <button type="button" onclick="navigateAsset('Cryptocurrencies')" class="text-xs font-bold" style="color:var(--gold);">View all cryptocurrencies →</button>
+            </div>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              ${['BTC','ETH','XRP','ADA'].map(sym => {
+                const m = CRYPTO_MARKETS.find(x => x.symbol === sym);
+                return `
+                  <div class="apex-card p-5">
+                    <div class="flex items-center justify-between mb-2">
+                      <strong>${m.name} (${m.symbol})</strong>
+                      <span class="mono text-xs" style="color:${m.change >= 0 ? 'var(--emerald)' : 'var(--danger)'};">${m.change >= 0 ? '+' : ''}${m.change.toFixed(2)}%</span>
+                    </div>
+                    <div class="mono text-xl font-extrabold mb-4">${fmtMoney(m.price, m.price < 10 ? 3 : 2)}</div>
+                    <button type="button" onclick="state.tradePair='${m.symbol}';navigate('terminal')" class="btn-gold w-full py-2 text-xs">Trade now</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- 7) Learn From Market Experts -->
+          <section class="max-w-7xl mx-auto px-4 py-10">
+            <div class="apex-panel p-6 sm:p-8 grid lg:grid-cols-12 gap-6 items-center">
+              <div class="lg:col-span-8">
+                <span class="badge-gold text-[10px] px-2.5 py-0.5 rounded-full font-semibold">Learn From Market Experts</span>
+                <h2 class="text-2xl font-bold mt-3 mb-2">About Bitcoin &amp; Institutional Digital Assets</h2>
+                <p class="text-sm" style="color:var(--muted);">Master order flow, risk management, custody security, and macro correlations with our structured academy and live analyst webinars.</p>
+              </div>
+              <div class="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-2.5">
+                <button type="button" onclick="navigate('info','education')" class="btn-emerald py-2.5 px-4 text-xs">Explore Learning Resources</button>
+                <button type="button" onclick="showToast('Registered for the next free live webinar!')" class="btn-outline py-2.5 px-4 text-xs">Join Free Webinars</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 8) Tighter Spreads. Faster Execution. + Live Crypto Table -->
+          <section class="max-w-7xl mx-auto px-4 py-10">
+            <div class="mb-5">
+              <h2 class="text-2xl sm:text-3xl font-bold">Tighter Spreads. Faster Execution.</h2>
+              <p class="text-sm mt-1" style="color:var(--muted);">Premium Trading Conditions backed by aggregated multi-venue liquidity.</p>
+            </div>
+            <div class="apex-panel overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase border-b" style="border-color:var(--border);color:var(--muted);">
+                  <tr><th class="py-3 px-4">Asset</th><th class="py-3 px-4">Live Price</th><th class="py-3 px-4">24h Change</th><th class="py-3 px-4">Volume</th><th class="py-3 px-4">Spread</th><th class="py-3 px-4 text-right">Action</th></tr>
+                </thead>
+                <tbody class="divide-y" style="border-color:var(--border);">
+                  ${CRYPTO_MARKETS.map(m => `
+                    <tr>
+                      <td class="py-3 px-4 font-bold">${m.symbol} <span class="text-xs font-normal" style="color:var(--muted);">${m.name}</span></td>
+                      <td class="py-3 px-4 mono">${fmtMoney(m.price, m.price < 10 ? 3 : 2)}</td>
+                      <td class="py-3 px-4 mono" style="color:${m.change >= 0 ? 'var(--emerald)' : 'var(--danger)'};">${m.change >= 0 ? '+' : ''}${m.change.toFixed(2)}%</td>
+                      <td class="py-3 px-4 mono text-xs" style="color:var(--muted);">$${m.vol}</td>
+                      <td class="py-3 px-4 mono text-xs">${m.spread}</td>
+                      <td class="py-3 px-4 text-right"><button type="button" onclick="state.tradePair='${m.symbol === 'USDT' || m.symbol === 'USDC' ? 'BTC' : m.symbol}';navigate('terminal')" class="btn-outline px-3 py-1 text-xs">Trade</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 9) Copy Professional Traders -->
+          <section id="copy-trading" class="max-w-7xl mx-auto px-4 py-10">
+            <h2 class="text-2xl sm:text-3xl font-bold mb-6">Copy Professional Traders</h2>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+              ${[
+                ['01', 'Copy 400+ Strategies', 'Mirror vetted institutional and systematic traders automatically.'],
+                ['02', 'Select Top Performers', 'Filter by verified ROI, drawdown limits, and asset focus.'],
+                ['03', 'Stay Protected', 'Built-in stop-loss guards and instant allocation pause controls.'],
+                ['04', 'Combine Methods', 'Blend manual terminal trades with automated copy portfolios.']
+              ].map(([n, t, d]) => `<div class="apex-card p-5"><div class="mono text-xs font-bold mb-2" style="color:var(--gold);">${n}</div><h3 class="font-bold mb-1">${t}</h3><p class="text-xs" style="color:var(--muted);">${d}</p></div>`).join('')}
+            </div>
+            <div class="grid md:grid-cols-3 gap-4">
+              ${[
+                ['NorthStar Macro', '+42.8% YTD', '6.4% Max DD', 'Forex & Gold'],
+                ['Glacier Quant BTC', '+61.2% YTD', '9.1% Max DD', 'BTC / ETH'],
+                ['MapleLeaf Alpha', '+28.5% YTD', '3.8% Max DD', 'Indices & ETFs']
+              ].map(([name, roi, dd, focus]) => `
+                <div class="apex-panel p-4 flex items-center justify-between gap-3">
+                  <div><div class="font-bold text-sm">${name}</div><div class="text-[11px]" style="color:var(--muted);">${focus} • ${dd}</div></div>
+                  <div class="text-right"><div class="mono text-sm font-bold" style="color:var(--emerald);">${roi}</div><button type="button" onclick="navigate('auth','register')" class="text-[11px] font-bold" style="color:var(--gold);">Copy →</button></div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- 10) About Us -->
+          <section id="about" class="max-w-7xl mx-auto px-4 py-10">
+            <div class="apex-panel p-6 sm:p-8 grid md:grid-cols-2 gap-6 items-center">
+              <div>
+                <span class="badge-emerald text-[10px] px-2.5 py-0.5 rounded-full font-semibold">About Us</span>
+                <h2 class="text-2xl sm:text-3xl font-bold mt-3 mb-2">Personalized Trading and Complete Control</h2>
+                <p class="text-sm leading-relaxed" style="color:var(--muted);">Operating from <strong>Anchorage, Alaska, USA</strong> and <strong>Toronto, Canada</strong>, ApexVault Capital pairs institutional cold-storage custody with high-speed multi-asset brokerage infrastructure built for 2026 investors.</p>
+              </div>
+              <div class="grid grid-cols-2 gap-3 text-center">
+                <div class="apex-card p-4"><div class="mono text-2xl font-extrabold" style="color:var(--gold);">$4.8B+</div><div class="text-[11px]" style="color:var(--muted);">Assets Under Custody</div></div>
+                <div class="apex-card p-4"><div class="mono text-2xl font-extrabold" style="color:var(--emerald);">1.24M+</div><div class="text-[11px]" style="color:var(--muted);">Verified Accounts</div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 11) Investment Opportunities (All 7 Plans) -->
+          <section id="plans" class="max-w-7xl mx-auto px-4 py-10">
+            <div class="text-center max-w-2xl mx-auto mb-8">
+              <h2 class="text-2xl sm:text-3xl font-bold">Investment Opportunities</h2>
+              <p class="text-sm mt-1" style="color:var(--muted);">Choose from 7 institutional account tiers tailored to your capital and trading objectives.</p>
+            </div>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+              ${INVESTMENT_PLANS.map(p => `
+                <div class="apex-card p-5 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <h3 class="font-bold text-lg">${p.name}</h3>
+                      <span class="badge-gold text-[10px] px-2 py-0.5 rounded-full font-semibold">${p.leverage}</span>
+                    </div>
+                    <div class="text-xs mb-1" style="color:var(--muted);">Minimum Deposit</div>
+                    <div class="mono text-2xl font-extrabold mb-2">${fmtMoney(p.min, 0)}</div>
+                    <div class="text-xs font-bold mb-3" style="color:var(--emerald);">Est. Return: ${p.apy}</div>
+                    <div class="text-xs mb-3" style="color:var(--muted);">Spreads: <strong style="color:var(--text);">${p.spread}</strong></div>
+                    <ul class="text-xs flex flex-col gap-1.5 mb-5" style="color:var(--muted);">
+                      ${p.perks.map(pk => `<li>✓ ${pk}</li>`).join('')}
+                    </ul>
+                  </div>
+                  <button type="button" onclick="selectPlan('${p.id}')" class="btn-gold w-full py-2.5 text-xs">Select Plan</button>
+                </div>
+              `).join('')}
+              <div class="apex-panel p-5 flex flex-col items-center justify-center text-center gap-3">
+                <div class="text-3xl">🏛️</div>
+                <h3 class="font-bold text-lg">Need a custom plan?</h3>
+                <p class="text-xs" style="color:var(--muted);">Bespoke liquidity, OTC block settlements, and family-office custody mandates.</p>
+                <button type="button" onclick="navigate('info','contact')" class="btn-emerald px-5 py-2.5 text-xs w-full">Contact Our Team</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 12) Stay Up To Date With Our Experts (Newsletter) -->
+          <section class="max-w-7xl mx-auto px-4 py-8">
+            <div class="apex-panel p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div>
+                <h3 class="font-bold text-lg">Stay Up To Date With Our Experts</h3>
+                <p class="text-xs" style="color:var(--muted);">Weekly macro analysis, trade setups, and platform updates straight to your inbox.</p>
+              </div>
+              <form onsubmit="handleNewsletter(event)" class="flex gap-2 w-full md:w-auto">
+                <input id="nl-email" type="email" required placeholder="you@domain.com" class="apex-input md:w-64" />
+                <button type="submit" class="btn-gold px-5 py-2.5 text-xs whitespace-nowrap">Subscribe</button>
+              </form>
+            </div>
+          </section>
+
+          <!-- 13) Experience More Than Trading (Interactive Forex Heat Map) -->
+          <section class="max-w-7xl mx-auto px-4 py-10">
+            <div class="mb-5">
+              <h2 class="text-2xl sm:text-3xl font-bold">Experience More Than Trading</h2>
+              <p class="text-sm mt-1" style="color:var(--muted);">Interactive Forex Currency Strength Heat Map (Base vs. Quote).</p>
+            </div>
+            <div class="apex-panel p-4 overflow-x-auto">
+              <table class="w-full text-center text-[11px] mono border-collapse">
+                <thead>
+                  <tr><th class="p-2" style="color:var(--muted);">Pair</th>${CURRENCIES.map(c => `<th class="p-2">${c}</th>`).join('')}</tr>
+                </thead>
+                <tbody>
+                  ${CURRENCIES.map((row, ri) => `
+                    <tr>
+                      <th class="p-2 text-left" style="color:var(--gold);">${row}</th>
+                      ${CURRENCIES.map((col, ci) => {
+                        if (ri === ci) return `<td class="p-2" style="background:rgba(255,255,255,0.03);color:var(--muted);">—</td>`;
+                        const val = (Math.sin((ri + 1) * 2.1 + (ci + 1) * 1.7) * 0.85).toFixed(2);
+                        const num = parseFloat(val);
+                        const bg = num > 0.2 ? 'rgba(16,185,129,0.28)' : num < -0.2 ? 'rgba(239,68,68,0.26)' : 'rgba(142,163,154,0.12)';
+                        const fg = num > 0 ? '#6ee7b7' : num < 0 ? '#fca5a5' : '#cbd5e1';
+                        return `<td class="p-2 font-semibold border" style="border-color:var(--bg);background:${bg};color:${fg};">${num > 0 ? '+' : ''}${val}%</td>`;
+                      }).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 14) Advanced Trading Tools -->
+          <section id="tools" class="max-w-7xl mx-auto px-4 py-10">
+            <h2 class="text-2xl sm:text-3xl font-bold mb-6">Advanced Trading Tools &amp; Automated Trading</h2>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              ${[
+                ['Reliable Execution', 'Sub-20ms order routing with no requotes during high volatility.'],
+                ['Intelligent Analysis', 'Automated pattern detection, heat maps, and multi-timeframe charts.'],
+                ['Transparent Reporting', 'Downloadable tax CSVs, verified invoices, and real-time P&L logs.'],
+                ['Intuitive Interface', 'Purpose-built workspace for both desktop desks and mobile traders.']
+              ].map(([t, d]) => `<div class="apex-card p-5"><h3 class="font-bold mb-1.5" style="color:var(--emerald);">${t}</h3><p class="text-xs" style="color:var(--muted);">${d}</p></div>`).join('')}
+            </div>
+          </section>
+
+          <!-- 15) Why ApexVault Capital Is One of the World's Most Trusted Brands -->
+          <section class="max-w-7xl mx-auto px-4 py-10">
+            <h2 class="text-2xl sm:text-3xl font-bold mb-6">Why ApexVault Capital Is One of the World's Most Trusted Brands</h2>
+            <div class="grid md:grid-cols-2 gap-5">
+              <div class="apex-panel p-6"><h3 class="font-bold text-lg mb-2" style="color:var(--gold);">Real-Time Market Analysis</h3><p class="text-sm" style="color:var(--muted);">Stay ahead of central bank decisions, crypto liquidity cycles, and earnings releases with live institutional telemetry.</p></div>
+              <div class="apex-panel p-6"><h3 class="font-bold text-lg mb-2" style="color:var(--emerald);">Our Trusted Reputation</h3><p class="text-sm" style="color:var(--muted);">Backed by segregated client accounts, 1:1 Proof-of-Reserves, and multi-signature cold-storage custody across North America.</p></div>
+            </div>
+          </section>
+
+          <!-- 16) How It Works -->
+          <section class="max-w-7xl mx-auto px-4 py-10">
+            <h2 class="text-2xl sm:text-3xl font-bold mb-6 text-center">How It Works</h2>
+            <div class="grid md:grid-cols-3 gap-5">
+              ${[
+                ['01', 'Deposit', 'Fund your vault via USDT, USDC, BTC, ETH, or wire transfer and select your tier.'],
+                ['02', 'Trade', 'Execute spot trades, mirror pro traders, or allocate capital to yield strategies.'],
+                ['03', 'Withdraw', 'Request payouts anytime with verified invoice receipts and fast settlement.']
+              ].map(([n, t, d]) => `<div class="apex-card p-6 text-center"><div class="mono text-3xl font-extrabold mb-2" style="color:var(--gold);">${n}</div><h3 class="font-bold text-lg mb-1.5">${t}</h3><p class="text-xs" style="color:var(--muted);">${d}</p></div>`).join('')}
+            </div>
+          </section>
+
+          <!-- 17) Trade What You Want, When You Want -->
+          <section class="max-w-7xl mx-auto px-4 py-8">
+            <div class="apex-panel p-8 text-center">
+              <span class="badge-gold text-[10px] px-3 py-0.5 rounded-full font-semibold">Premium Trading Experience</span>
+              <h2 class="text-2xl sm:text-3xl font-bold mt-3 mb-2">Trade What You Want, When You Want</h2>
+              <p class="text-sm max-w-2xl mx-auto" style="color:var(--muted);">24/7 cryptocurrency markets, 24/5 global forex, commodities, indices, and equities — all inside one unified ApexVault Capital portal.</p>
+            </div>
+          </section>
+
+          <!-- 18) Start Trading with ApexVault Capital -->
+          <section class="max-w-7xl mx-auto px-4 py-10">
+            <div class="apex-panel p-8 grid lg:grid-cols-12 gap-6 items-center" style="background:linear-gradient(135deg, rgba(16,185,129,0.12), rgba(240,185,11,0.08));">
+              <div class="lg:col-span-8">
+                <h2 class="text-2xl sm:text-3xl font-bold mb-3">Start Trading with ApexVault Capital</h2>
+                <div class="flex flex-wrap gap-3 text-xs font-semibold">
+                  <span class="badge-emerald px-3 py-1 rounded-full">✓ Market Analysis</span>
+                  <span class="badge-gold px-3 py-1 rounded-full">✓ Award-Winning Broker</span>
+                  <span class="badge-emerald px-3 py-1 rounded-full">✓ Flexible Investment Options</span>
+                </div>
+              </div>
+              <div class="lg:col-span-4 flex lg:justify-end">
+                <button type="button" onclick="navigate('auth','register')" class="btn-gold px-8 py-3.5 text-sm">Start Trading Now</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 19) Client Testimonials & Proof Hub -->
+          <section class="max-w-7xl mx-auto px-4 py-10">
+            <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+              <div>
+                <span class="badge-emerald text-xs px-2.5 py-0.5 rounded-full font-semibold">★ 4.9/5 • 1,240,850+ Verified Member Accounts</span>
+                <h2 class="text-2xl sm:text-3xl font-bold mt-2">Client Testimonials &amp; Payout Proofs</h2>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="state.proofPage=Math.max(1,${page}-1);render()" class="btn-outline px-3 py-1.5 text-xs">← Prev</button>
+                <span class="px-2 py-1.5 text-xs mono" style="color:var(--muted);">Page ${page}/${totalPages}</span>
+                <button type="button" onclick="state.proofPage=Math.min(${totalPages},${page}+1);render()" class="btn-outline px-3 py-1.5 text-xs">Next →</button>
+              </div>
+            </div>
+            <div class="grid md:grid-cols-3 gap-4">
+              ${testSlice.map(t => `
+                <div class="apex-card p-5 flex flex-col justify-between gap-3">
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <span style="color:var(--gold);">${'★'.repeat(t.rating || 5)}</span>
+                      <span class="badge-emerald text-[10px] px-2 py-0.5 rounded-full font-semibold">Verified Payout</span>
+                    </div>
+                    <p class="text-xs leading-relaxed mb-3">“${esc(t.quote)}”</p>
+                    <div class="p-2.5 rounded-lg text-[11px] flex justify-between" style="background:var(--bg);border:1px solid var(--border);">
+                      <span>${esc(t.asset)} Settlement</span>
+                      <strong class="mono">${fmtMoney(t.payout, 0)}</strong>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t text-xs" style="border-color:var(--border);">
+                    <div><strong>${esc(t.name)}</strong><div class="text-[10px]" style="color:var(--muted);">📍 ${esc(t.location)}</div></div>
+                    <span class="mono text-[10px]" style="color:var(--muted);">${esc(t.txid)}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }
+      window.handleNewsletter = function (e) {
+        e.preventDefault();
+        window.showToast('Subscribed! Weekly market briefings will be sent to your inbox.');
+        e.target.reset();
+      };
+
+      function viewAsset(cat) {
+        const rows = ASSET_CLASSES[cat] || ASSET_CLASSES.Cryptocurrencies;
+        return `
+          <section class="max-w-7xl mx-auto px-4 py-10">
+            <div class="flex items-center justify-between flex-wrap gap-3 mb-6">
+              <div>
+                <h1 class="text-3xl font-bold">${esc(cat)} Markets</h1>
+                <p class="text-sm" style="color:var(--muted);">Live indicative pricing, tight institutional spreads, and fast execution.</p>
+              </div>
+              <button type="button" onclick="navigate('terminal')" class="btn-gold px-5 py-2.5 text-sm">Open Trade Terminal</button>
+            </div>
+            <div class="apex-panel overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase border-b" style="border-color:var(--border);color:var(--muted);">
+                  <tr><th class="py-3 px-4">Instrument</th><th class="py-3 px-4">Bid</th><th class="py-3 px-4">Ask</th><th class="py-3 px-4">Spread</th><th class="py-3 px-4">24h</th><th class="py-3 px-4 text-right">Trade</th></tr>
+                </thead>
+                <tbody class="divide-y" style="border-color:var(--border);">
+                  ${rows.map(r => `
+                    <tr>
+                      <td class="py-3 px-4 font-bold">${r.pair}</td>
+                      <td class="py-3 px-4 mono">${r.bid}</td>
+                      <td class="py-3 px-4 mono">${r.ask}</td>
+                      <td class="py-3 px-4 mono text-xs">${r.spread}</td>
+                      <td class="py-3 px-4 mono" style="color:${r.change.startsWith('+') ? 'var(--emerald)' : 'var(--danger)'};">${r.change}</td>
+                      <td class="py-3 px-4 text-right"><button type="button" onclick="navigate('terminal')" class="btn-outline px-3 py-1 text-xs">Trade</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        `;
+      }
+
+      function viewInfo(kind) {
+        const content = {
+          faq: {
+            title: 'Frequently Asked Questions',
+            body: [
+              ['How do I fund my ApexVault Capital account?', 'Create an account, open the Client Dashboard, copy a verified USDT/USDC/BTC/ETH custody address, and submit your TXID for approval.'],
+              ['Can I test the platform with a Demo Account?', 'Yes! Click Demo Account in the footer or sign in with the Demo Investor button on the Login page to trade with a $50,000 demo balance.'],
+              ['How fast are withdrawals processed?', 'Verified withdrawal requests are reviewed by our Anchorage & Toronto treasury desks and settled with full transaction proof.']
+            ]
+          },
+          regulation: {
+            title: 'Legal, Compliance & Regulation',
+            body: [
+              ['North American Operations', 'ApexVault Capital operates institutional desks in Anchorage, Alaska, USA and Toronto, Canada.'],
+              ['Risk Disclosure', 'Trading forex, cryptocurrencies, commodities, and leveraged CFDs carries a high level of risk and may not be suitable for all investors.'],
+              ['Custody & Security', 'Client assets are safeguarded with multi-signature cold storage, SOC 2 Type II controls, and 1:1 Proof-of-Reserves auditing.']
+            ]
+          },
+          education: {
+            title: 'Education & Market Academy',
+            body: [
+              ['About Bitcoin & Digital Custody', 'Understand blockchain settlement, hardware wallets, and how institutional liquidity pools operate.'],
+              ['Risk Management Essentials', 'Position sizing, stop-loss discipline, and balancing leveraged forex exposure with stablecoin yield reserves.'],
+              ['Weekly Live Webinars', 'Join our analysts every Thursday for live macro breakdowns covering USD, Gold, S&P 500, and BTC.']
+            ]
+          },
+          contact: {
+            title: 'Contact Our Team',
+            body: [
+              ['Anchorage Office', '510 L Street, Suite 400, Anchorage, AK 99501, USA'],
+              ['Toronto Office', '100 King Street West, Suite 5600, Toronto, ON M5X 1C9, Canada'],
+              ['Institutional Support', 'Use the floating Live Concierge bubble in the bottom-right corner or message us from your Client Dashboard.']
+            ]
+          }
+        }[kind] || { title: 'Information', body: [] };
+
+        return `
+          <section class="max-w-4xl mx-auto px-4 py-10">
+            <h1 class="text-3xl font-bold mb-6">${content.title}</h1>
+            <div class="flex flex-col gap-4">
+              ${content.body.map(([h, p]) => `<div class="apex-panel p-5"><h3 class="font-bold mb-1.5" style="color:var(--gold);">${h}</h3><p class="text-sm" style="color:var(--muted);">${p}</p></div>`).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      // 4. Interactive Trading Terminal
+      function viewTerminal() {
+        const u = window.currentUser();
+        const pairObj = CRYPTO_MARKETS.find(m => m.symbol === state.tradePair) || CRYPTO_MARKETS[0];
+        const activeBal = u ? (state.accountMode === 'demo' ? u.demo_balance_usd : u.balance_usd) : 0;
+        const myTrades = u ? state.trades.filter(t => t.email === u.email) : [];
+
+        return `
+          <section class="max-w-7xl mx-auto px-4 py-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h1 class="text-2xl font-bold">${pairObj.symbol}/USD Trading Terminal</h1>
+                <p class="text-xs" style="color:var(--muted);">Live simulated candlestick feed, order book, and instant execution.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="state.accountMode='real';render()" class="px-3 py-1.5 rounded-lg text-xs font-bold ${state.accountMode === 'real' ? 'btn-emerald' : 'btn-outline'}">Real Account</button>
+                <button type="button" onclick="state.accountMode='demo';render()" class="px-3 py-1.5 rounded-lg text-xs font-bold ${state.accountMode === 'demo' ? 'btn-gold' : 'btn-outline'}">Demo Account</button>
+              </div>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-5 mb-6">
+              <!-- Watchlist -->
+              <div class="lg:col-span-3 apex-panel p-4">
+                <h3 class="font-bold text-xs uppercase mb-3" style="color:var(--muted);">Watchlist</h3>
+                <div class="flex flex-col gap-1.5">
+                  ${CRYPTO_MARKETS.filter(m => m.symbol !== 'USDT' && m.symbol !== 'USDC').map(m => `
+                    <button type="button" onclick="state.tradePair='${m.symbol}';render()" class="p-2.5 rounded-lg flex items-center justify-between text-xs ${state.tradePair === m.symbol ? 'badge-gold' : 'apex-card'}">
+                      <span class="font-bold">${m.symbol}/USD</span>
+                      <span class="mono">${fmtMoney(m.price, m.price < 10 ? 3 : 2)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- Chart -->
+              <div class="lg:col-span-6 apex-panel p-4">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="mono text-xl font-extrabold">${fmtMoney(pairObj.price, pairObj.price < 10 ? 3 : 2)}</div>
+                  <span class="mono text-xs font-bold" style="color:${pairObj.change >= 0 ? 'var(--emerald)' : 'var(--danger)'};">${pairObj.change >= 0 ? '+' : ''}${pairObj.change.toFixed(2)}%</span>
+                </div>
+                <canvas id="terminal-chart" height="240"></canvas>
+              </div>
+
+              <!-- Order Ticket -->
+              <div class="lg:col-span-3 apex-panel p-4 flex flex-col gap-3">
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="state.tradeSide='buy';render()" class="py-2 rounded-lg text-xs font-bold ${state.tradeSide === 'buy' ? 'btn-emerald' : 'btn-outline'}">Buy</button>
+                  <button type="button" onclick="state.tradeSide='sell';render()" class="py-2 rounded-lg text-xs font-bold ${state.tradeSide === 'sell' ? 'btn-gold' : 'btn-outline'}">Sell</button>
+                </div>
+                <div class="text-xs flex justify-between" style="color:var(--muted);">
+                  <span>${state.accountMode.toUpperCase()} Balance</span>
+                  <strong class="mono" style="color:var(--text);">${u ? fmtMoney(activeBal) : 'Sign in'}</strong>
+                </div>
+                <form onsubmit="placeTerminalOrder(event)" class="flex flex-col gap-3">
+                  <div><label class="text-[10px] uppercase" style="color:var(--muted);">Order Amount (USD)</label><input id="term-amt" type="number" min="10" step="10" value="500" required class="apex-input mono" /></div>
+                  <button type="submit" class="${state.tradeSide === 'buy' ? 'btn-emerald' : 'btn-gold'} py-2.5 text-sm">${state.tradeSide.toUpperCase()} ${pairObj.symbol}</button>
+                </form>
+                <div class="pt-2 border-t text-[11px] mono" style="border-color:var(--border);">
+                  <div class="uppercase mb-1" style="color:var(--muted);">Order Book</div>
+                  <div class="flex justify-between" style="color:var(--danger);"><span>${(pairObj.price * 1.0012).toFixed(2)}</span><span>1.42</span></div>
+                  <div class="flex justify-between" style="color:var(--danger);"><span>${(pairObj.price * 1.0005).toFixed(2)}</span><span>3.18</span></div>
+                  <div class="flex justify-between my-1 font-bold"><span>${pairObj.price.toFixed(2)}</span><span>Spread</span></div>
+                  <div class="flex justify-between" style="color:var(--emerald);"><span>${(pairObj.price * 0.9995).toFixed(2)}</span><span>2.85</span></div>
+                  <div class="flex justify-between" style="color:var(--emerald);"><span>${(pairObj.price * 0.9988).toFixed(2)}</span><span>4.60</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Trade History -->
+            <div class="apex-panel p-5 overflow-x-auto">
+              <h3 class="font-bold mb-3">Trade History</h3>
+              <table class="w-full text-xs text-left">
+                <thead class="uppercase border-b" style="border-color:var(--border);color:var(--muted);">
+                  <tr><th class="py-2 pr-3">Pair</th><th class="py-2 pr-3">Side</th><th class="py-2 pr-3">Amount</th><th class="py-2 pr-3">Entry Price</th><th class="py-2 pr-3">Mode</th><th class="py-2">Time</th></tr>
+                </thead>
+                <tbody class="divide-y" style="border-color:var(--border);">
+                  ${myTrades.map(t => `<tr><td class="py-2 pr-3 font-bold">${esc(t.pair)}</td><td class="py-2 pr-3" style="color:${t.side === 'BUY' ? 'var(--emerald)' : 'var(--gold)'};">${esc(t.side)}</td><td class="py-2 pr-3 mono">${fmtMoney(t.amount_usd)}</td><td class="py-2 pr-3 mono">${fmtMoney(t.price)}</td><td class="py-2 pr-3 uppercase">${esc(t.mode)}</td><td class="py-2" style="color:var(--muted);">${esc(t.time)}</td></tr>`).join('') || '<tr><td colspan="6" class="py-3" style="color:var(--muted);">No trades placed yet.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        `;
+      }
+      window.placeTerminalOrder = function (e) {
+        e.preventDefault();
+        const u = window.currentUser();
+        if (!u) return navigate('auth', 'signin');
+        const amt = parseFloat(document.getElementById('term-amt').value);
+        const pairObj = CRYPTO_MARKETS.find(m => m.symbol === state.tradePair) || CRYPTO_MARKETS[0];
+        if (state.accountMode === 'demo') {
+          if (state.tradeSide === 'buy' && amt > u.demo_balance_usd) return window.showToast('Insufficient demo balance', true);
+          u.demo_balance_usd = state.tradeSide === 'buy' ? u.demo_balance_usd - amt : u.demo_balance_usd + amt;
+        } else {
+          if (state.tradeSide === 'buy' && amt > u.balance_usd) return window.showToast('Insufficient real balance', true);
+          u.balance_usd = state.tradeSide === 'buy' ? u.balance_usd - amt : u.balance_usd + amt;
+        }
+        state.trades.unshift({ id: Date.now(), email: u.email, pair: `${pairObj.symbol}/USD`, side: state.tradeSide.toUpperCase(), amount_usd: amt, price: pairObj.price, pnl: '+$0.00', mode: state.accountMode, time: nowUtc() });
+        saveState(); window.showToast(`${state.tradeSide.toUpperCase()} order executed (${state.accountMode})`); render();
+      };
+
+      function viewDashboard() {
+        const u = window.currentUser();
+        if (!u) return `<section class="max-w-md mx-auto px-4 py-16 text-center"><div class="apex-panel p-8"><h2 class="text-xl font-bold mb-2">Client Portal</h2><p class="text-sm mb-5" style="color:var(--muted);">Sign in to manage balances, deposits, withdrawals, and invoices.</p><button type="button" onclick="navigate('auth','signin')" class="btn-gold px-6 py-2.5 text-sm">Sign In</button></div></section>`;
+        const bal = state.accountMode === 'demo' ? Number(u.demo_balance_usd || 0) : Number(u.balance_usd || 0);
+        const series = bal > 0 ? Array.from({ length: 12 }, (_, i) => bal * (1 + (i + 1) * 0.068)) : Array(12).fill(10);
+        const maxVal = Math.max(...series, 1);
+        const myDeposits = state.deposits.filter(d => d.email === u.email);
+        const myInvoices = state.invoices.filter(i => i.email === u.email);
+
+        return `
+          <section class="max-w-7xl mx-auto px-4 py-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <div>
+                <h1 class="text-2xl sm:text-3xl font-bold">Welcome, ${esc(u.full_name)}</h1>
+                <p class="text-xs" style="color:var(--muted);">${esc(u.email)} • KYC: <strong style="color:var(--emerald);">${esc(u.kyc)}</strong></p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="state.accountMode='real';render()" class="px-3 py-1.5 rounded-lg text-xs font-bold ${state.accountMode === 'real' ? 'btn-emerald' : 'btn-outline'}">Real</button>
+                <button type="button" onclick="state.accountMode='demo';render()" class="px-3 py-1.5 rounded-lg text-xs font-bold ${state.accountMode === 'demo' ? 'btn-gold' : 'btn-outline'}">Demo</button>
+                <button type="button" onclick="navigate('terminal')" class="btn-gold px-4 py-1.5 text-xs">Open Terminal</button>
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <div class="apex-card p-5"><div class="text-xs uppercase" style="color:var(--muted);">${state.accountMode.toUpperCase()} Balance</div><div class="mono text-2xl font-extrabold mt-1">${fmtMoney(bal)}</div></div>
+              <div class="apex-card p-5"><div class="text-xs uppercase" style="color:var(--muted);">Est. Daily P&amp;L</div><div class="mono text-2xl font-extrabold mt-1" style="color:var(--emerald);">+${fmtMoney(bal * 0.0022)}</div></div>
+              <div class="apex-card p-5"><div class="text-xs uppercase" style="color:var(--muted);">Est. Monthly Yield</div><div class="mono text-2xl font-extrabold mt-1" style="color:var(--emerald);">+${fmtMoney(bal * 0.068)}</div></div>
+              <div class="apex-card p-5"><div class="text-xs uppercase" style="color:var(--muted);">12M Projection</div><div class="mono text-2xl font-extrabold mt-1" style="color:var(--gold);">${fmtMoney(bal * 1.85)}</div></div>
+            </div>
+
+            <div class="apex-panel p-5 mb-6">
+              <h3 class="font-bold mb-3">📈 12-Period Money Growth Trajectory</h3>
+              <div class="flex items-end gap-2 h-28">
+                ${series.map((v, i) => `<div class="flex-1 flex flex-col items-center justify-end h-full"><div style="width:100%;height:${Math.max(8, (v / maxVal) * 100)}%;background:linear-gradient(180deg,var(--emerald),var(--gold));border-radius:6px 6px 0 0;"></div><span class="text-[10px] mt-1" style="color:var(--muted);">P${i + 1}</span></div>`).join('')}
+              </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-6 mb-6">
+              <div class="apex-panel p-5">
+                <h3 class="font-bold mb-3">💳 Deposit Funds &amp; Select Plan</h3>
+                <div class="grid sm:grid-cols-2 gap-2.5 mb-4">
+                  ${state.wallets.map(w => `
+                    <div class="apex-card p-3">
+                      <div class="flex items-center justify-between text-xs"><strong style="color:var(--gold);">${w.asset}</strong><button type="button" onclick="copyText('${esc(w.address)}','${w.asset}')" class="btn-outline px-2 py-0.5 text-[10px]">Copy</button></div>
+                      <div class="text-[10px]" style="color:var(--muted);">${w.network}</div>
+                      <div class="mono text-[10px] mt-1 break-all">${esc(w.address)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+                <form onsubmit="handleDeposit(event)" class="grid sm:grid-cols-2 gap-3">
+                  <select id="dep-asset" class="apex-input">${state.wallets.map(w => `<option value="${w.asset}">${w.asset}</option>`).join('')}</select>
+                  <select id="dep-plan" class="apex-input">${INVESTMENT_PLANS.map(p => `<option value="${p.id}" ${state.selectedPlan === p.id ? 'selected' : ''}>${p.name} (Min $${p.min})</option>`).join('')}</select>
+                  <input id="dep-amt" type="number" step="0.01" min="50" required placeholder="Amount (USD)" class="apex-input mono" />
+                  <input id="dep-txid" type="text" required placeholder="TXID / Reference" class="apex-input mono" />
+                  <button type="submit" class="sm:col-span-2 btn-gold py-2.5 text-sm">Submit Deposit Proof</button>
+                </form>
+              </div>
+
+              <div class="apex-panel p-5">
+                <h3 class="font-bold mb-3">💸 Request Withdrawal</h3>
+                <form onsubmit="handleWithdraw(event)" class="flex flex-col gap-3">
+                  <select id="wd-asset" class="apex-input">${state.wallets.map(w => `<option value="${w.asset}">${w.asset}</option>`).join('')}</select>
+                  <input id="wd-amt" type="number" step="0.01" min="1" required placeholder="Amount (USD)" class="apex-input mono" />
+                  <input id="wd-addr" type="text" required placeholder="Destination Wallet Address" class="apex-input mono" />
+                  <button type="submit" class="btn-emerald py-2.5 text-sm">Submit Withdrawal Request</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-6">
+              <div class="apex-panel p-5 overflow-x-auto">
+                <h3 class="font-bold mb-3">Deposit History</h3>
+                <table class="w-full text-xs text-left">
+                  <thead class="uppercase border-b" style="border-color:var(--border);color:var(--muted);"><tr><th class="py-2 pr-2">ID</th><th class="py-2 pr-2">Plan</th><th class="py-2 pr-2">Amount</th><th class="py-2">Status</th></tr></thead>
+                  <tbody class="divide-y" style="border-color:var(--border);">
+                    ${myDeposits.map(d => `<tr><td class="py-2 pr-2 mono">#${d.id}</td><td class="py-2 pr-2">${esc(d.plan || 'Standard')}</td><td class="py-2 pr-2 mono">${fmtMoney(d.amount_usd)}</td><td class="py-2"><span class="${d.status === 'approved' ? 'badge-emerald' : d.status === 'rejected' ? 'badge-danger' : 'badge-gold'} px-2 py-0.5 rounded-full">${d.status}</span></td></tr>`).join('') || '<tr><td colspan="4" class="py-3" style="color:var(--muted);">No deposits yet.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+              <div class="apex-panel p-5 overflow-x-auto">
+                <h3 class="font-bold mb-3">🧾 Verified Invoices</h3>
+                <table class="w-full text-xs text-left">
+                  <thead class="uppercase border-b" style="border-color:var(--border);color:var(--muted);"><tr><th class="py-2 pr-2">Invoice #</th><th class="py-2 pr-2">Asset</th><th class="py-2 pr-2">Amount</th><th class="py-2">Status</th></tr></thead>
+                  <tbody class="divide-y" style="border-color:var(--border);">
+                    ${myInvoices.map(i => `<tr><td class="py-2 pr-2 mono">${esc(i.invoice_number)}</td><td class="py-2 pr-2">${esc(i.asset)}</td><td class="py-2 pr-2 mono">${fmtMoney(i.amount_usd)}</td><td class="py-2"><span class="badge-emerald px-2 py-0.5 rounded-full">${esc(i.status)}</span></td></tr>`).join('') || '<tr><td colspan="4" class="py-3" style="color:var(--muted);">No invoices yet.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+      window.handleDeposit = function (e) {
+        e.preventDefault();
+        const u = window.currentUser(); if (!u) return;
+        const amt = parseFloat(document.getElementById('dep-amt').value);
+        const nextId = state.deposits.length ? Math.max(...state.deposits.map(d => d.id)) + 1 : 1;
+        state.deposits.unshift({ id: nextId, email: u.email, asset: document.getElementById('dep-asset').value, plan: document.getElementById('dep-plan').value, amount_usd: amt, txid: document.getElementById('dep-txid').value.trim(), status: 'pending', created_at: nowUtc() });
+        saveState(); window.showToast('Deposit submitted for verification'); render();
+      };
+      window.handleWithdraw = function (e) {
+        e.preventDefault();
+        const u = window.currentUser(); if (!u) return;
+        const amt = parseFloat(document.getElementById('wd-amt').value);
+        if (amt > u.balance_usd) return window.showToast('Insufficient real balance', true);
+        const nextId = state.withdrawals.length ? Math.max(...state.withdrawals.map(w => w.id)) + 1 : 1;
+        state.withdrawals.unshift({ id: nextId, email: u.email, asset: document.getElementById('wd-asset').value, amount_usd: amt, destination_address: document.getElementById('wd-addr').value.trim(), status: 'pending', created_at: nowUtc() });
+        saveState(); window.showToast('Withdrawal request submitted'); render();
+      };
+
+      function viewAuth() {
+        return `
+          <section class="max-w-md mx-auto px-4 py-12">
+            <div class="apex-panel p-6 shadow-2xl">
+              <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-2 font-extrabold tracking-widest"><span class="w-2.5 h-2.5 rounded-full" style="background:var(--emerald);"></span> APEXVAULT</div>
+                <button type="button" onclick="navigate('home')" class="btn-outline px-3 py-1 text-xs">Back to Site</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2 mb-5">
+                <button type="button" onclick="navigate('auth','signin')" class="py-2 rounded-lg text-sm font-bold ${authMode === 'signin' ? 'btn-emerald' : 'btn-outline'}">Log In</button>
+                <button type="button" onclick="navigate('auth','register')" class="py-2 rounded-lg text-sm font-bold ${authMode === 'register' ? 'btn-emerald' : 'btn-outline'}">Sign Up</button>
+              </div>
+              ${authMode === 'register' ? `
+                <form onsubmit="handleRegister(event)" class="flex flex-col gap-3">
+                  <input id="reg-name" required class="apex-input" placeholder="Full Legal Name" />
+                  <input id="reg-email" type="email" required class="apex-input" placeholder="Email Address" />
+                  <input id="reg-pass" type="password" minlength="6" required class="apex-input" placeholder="Password" />
+                  <button type="submit" class="btn-gold py-3 text-sm">Create Account</button>
+                </form>
+              ` : `
+                <form onsubmit="handleLogin(event)" class="flex flex-col gap-3">
+                  <input id="login-email" type="email" required class="apex-input" placeholder="Email Address" />
+                  <input id="login-pass" type="password" required class="apex-input" placeholder="Password" />
+                  <button type="submit" class="btn-gold py-3 text-sm">Sign In</button>
+                </form>
+                <button type="button" onclick="loginDemo()" class="btn-outline w-full py-2.5 text-xs mt-3">⚡ Try Demo Investor Account</button>
+              `}
+              <div class="my-4 flex items-center gap-3 text-xs" style="color:var(--muted);"><span class="flex-1 h-px" style="background:var(--border);"></span>or<span class="flex-1 h-px" style="background:var(--border);"></span></div>
+              <div class="flex flex-col gap-2 text-xs font-semibold">
+                <button type="button" onclick="showToast('Google OAuth connected (preview)')" class="btn-outline py-2.5">G &nbsp; Continue with Google</button>
+                <button type="button" onclick="showToast('Apple ID connected (preview)')" class="btn-outline py-2.5"> &nbsp; Continue with Apple</button>
+                <button type="button" onclick="showToast('Passkey verified (preview)')" class="btn-outline py-2.5">🔑 &nbsp; Continue with Passkey</button>
+                <button type="button" onclick="showToast('Telegram Login connected (preview)')" class="btn-outline py-2.5">✈️ &nbsp; Continue with Telegram</button>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+      window.loginDemo = function () {
+        window.location.assign('/auth/demo');
+      };
+      window.handleLogin = function (e) {
+        e.preventDefault();
+        navigate('auth', 'signin');
+      };
+      window.handleRegister = function (e) {
+        e.preventDefault();
+        navigate('auth', 'register');
+      };
+      window.logout = function () {
+        window.location.assign('/auth/logout');
+      };
+
+      // Strictly Hidden Admin Control Plane
+      function viewAdmin() {
+        const u = window.currentUser();
+        if (!u || u.role !== 'admin') {
+          return `<section class="max-w-md mx-auto px-4 py-16 text-center"><div class="apex-panel p-8"><h2 class="text-xl font-bold mb-2">403 — Access Restricted</h2><button type="button" onclick="navigate('home')" class="btn-gold px-5 py-2.5 text-sm mt-3">Return Home</button></div></section>`;
+        }
+        const totalAum = state.users.reduce((s, x) => s + Number(x.balance_usd || 0), 0);
+        const pendDeps = state.deposits.filter(d => d.status === 'pending').length;
+        const pendWds = state.withdrawals.filter(w => w.status === 'pending').length;
+
+        return `
+          <section class="max-w-7xl mx-auto px-4 py-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <div><h1 class="text-2xl font-bold">👑 Admin Control Plane</h1><p class="text-xs" style="color:var(--muted);">Deposits, withdrawals, user balances, KYC, custody wallets, announcements &amp; CSV exports.</p></div>
+              <button type="button" onclick="exportAdminCSV()" class="btn-outline px-4 py-2 text-xs">⬇ Export Users CSV</button>
+            </div>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <div class="apex-card p-4"><div class="text-xs uppercase" style="color:var(--muted);">Platform AUM</div><div class="mono text-2xl font-extrabold" style="color:var(--emerald);">${fmtMoney(totalAum)}</div></div>
+              <div class="apex-card p-4"><div class="text-xs uppercase" style="color:var(--muted);">Total Users</div><div class="mono text-2xl font-extrabold">${state.users.length}</div></div>
+              <div class="apex-card p-4"><div class="text-xs uppercase" style="color:var(--muted);">Pending Deposits</div><div class="mono text-2xl font-extrabold" style="color:var(--gold);">${pendDeps}</div></div>
+              <div class="apex-card p-4"><div class="text-xs uppercase" style="color:var(--muted);">Pending Withdrawals</div><div class="mono text-2xl font-extrabold" style="color:var(--gold);">${pendWds}</div></div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-5 mb-6">
+              <div class="apex-panel p-5">
+                <h3 class="font-bold mb-3">📢 Global Announcement</h3>
+                <form onsubmit="adminSaveAnn(event)" class="flex gap-2">
+                  <input id="adm-ann" value="${esc(state.announcement)}" class="apex-input flex-1" />
+                  <button type="submit" class="btn-gold px-4 text-xs">Publish</button>
+                </form>
+              </div>
+              <div class="apex-panel p-5">
+                <h3 class="font-bold mb-3">🏦 Update Custody Wallet</h3>
+                <form onsubmit="adminSaveWallet(event)" class="flex gap-2 flex-wrap">
+                  <select id="adm-wa" class="apex-input !w-28">${state.wallets.map(w => `<option value="${w.asset}">${w.asset}</option>`).join('')}</select>
+                  <input id="adm-waddr" required placeholder="New address" class="apex-input flex-1 mono text-xs" />
+                  <button type="submit" class="btn-emerald px-4 text-xs">Update</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="apex-panel p-5 overflow-x-auto mb-6">
+              <h3 class="font-bold mb-3">Deposits Queue</h3>
+              <table class="w-full text-xs text-left">
+                <thead class="uppercase border-b" style="border-color:var(--border);color:var(--muted);"><tr><th class="py-2 pr-2">ID</th><th class="py-2 pr-2">User</th><th class="py-2 pr-2">Amount</th><th class="py-2 pr-2">Status</th><th class="py-2">Action</th></tr></thead>
+                <tbody class="divide-y" style="border-color:var(--border);">
+                  ${state.deposits.map(d => `<tr><td class="py-2 pr-2 mono">#${d.id}</td><td class="py-2 pr-2">${esc(d.email)}</td><td class="py-2 pr-2 mono">${fmtMoney(d.amount_usd)}</td><td class="py-2 pr-2">${d.status}</td><td class="py-2 flex gap-1.5">${d.status === 'pending' ? `<button type="button" onclick="adminApproveDep(${d.id})" class="btn-gold px-2.5 py-1">Approve</button><button type="button" onclick="adminRejectDep(${d.id})" class="btn-danger px-2.5 py-1">Reject</button>` : 'Done'}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="apex-panel p-5 overflow-x-auto">
+              <h3 class="font-bold mb-3">Users, KYC &amp; Balance Control</h3>
+              <table class="w-full text-xs text-left">
+                <thead class="uppercase border-b" style="border-color:var(--border);color:var(--muted);"><tr><th class="py-2 pr-2">Email</th><th class="py-2 pr-2">Balance</th><th class="py-2 pr-2">KYC</th><th class="py-2">Controls</th></tr></thead>
+                <tbody class="divide-y" style="border-color:var(--border);">
+                  ${state.users.map(usr => `<tr><td class="py-2 pr-2">${esc(usr.email)}</td><td class="py-2 pr-2 mono">${fmtMoney(usr.balance_usd)}</td><td class="py-2 pr-2">${esc(usr.kyc)}</td><td class="py-2 flex gap-1.5"><button type="button" onclick="adminAdjBal(${usr.id}, 500)" class="btn-emerald px-2 py-1">+$500</button><button type="button" onclick="adminAdjBal(${usr.id}, -500)" class="btn-danger px-2 py-1">-$500</button></td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        `;
+      }
+      window.adminSaveAnn = function (e) { e.preventDefault(); state.announcement = document.getElementById('adm-ann').value.trim(); saveState(); window.showToast('Announcement updated'); render(); };
+      window.adminSaveWallet = function (e) {
+        e.preventDefault();
+        const asset = document.getElementById('adm-wa').value;
+        const w = state.wallets.find(x => x.asset === asset);
+        if (w) w.address = document.getElementById('adm-waddr').value.trim();
+        saveState(); window.showToast(`${asset} wallet updated`); render();
+      };
+      window.adminApproveDep = function (id) {
+        const d = state.deposits.find(x => x.id === id); if (!d || d.status !== 'pending') return;
+        d.status = 'approved';
+        const usr = state.users.find(x => x.email === d.email);
+        if (usr) usr.balance_usd += Number(d.amount_usd);
+        state.invoices.unshift({ invoice_number: 'INV-AV-' + (1000 + d.id), email: d.email, asset: d.asset, amount_usd: d.amount_usd, status: 'issued', issued_at: nowUtc() });
+        saveState(); window.showToast('Deposit approved & invoice issued'); render();
+      };
+      window.adminRejectDep = function (id) {
+        const d = state.deposits.find(x => x.id === id); if (!d) return;
+        d.status = 'rejected'; saveState(); window.showToast('Deposit rejected'); render();
+      };
+      window.adminAdjBal = function (id, delta) {
+        const usr = state.users.find(x => x.id === id); if (!usr) return;
+        usr.balance_usd = Math.max(0, Number(usr.balance_usd) + delta);
+        saveState(); window.showToast('Balance adjusted'); render();
+      };
+      window.exportAdminCSV = function () {
+        const lines = ['Email,Role,KYC,Balance_USD'];
+        state.users.forEach(u => lines.push(`${u.email},${u.role},${u.kyc},${u.balance_usd}`));
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'apexvault-users-2026.csv'; a.click();
+        window.showToast('CSV exported');
+      };
+
+      function render() {
+        renderChrome();
+        const root = document.getElementById('app-root');
+        if (!root) return;
+        if (route === 'home') root.innerHTML = viewHome();
+        else if (route === 'asset') root.innerHTML = viewAsset(subParam);
+        else if (route === 'info') root.innerHTML = viewInfo(subParam);
+        else if (route === 'terminal') root.innerHTML = viewTerminal();
+        else if (route === 'dashboard') root.innerHTML = viewDashboard();
+        else if (route === 'auth') root.innerHTML = viewAuth();
+        else if (route === 'admin') root.innerHTML = viewAdmin();
+        else root.innerHTML = viewHome();
+
+        if (route === 'home') setTimeout(drawBtcSparkline, 20);
+        if (route === 'terminal') setTimeout(drawCandlestick, 20);
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        fetch('/api/session', { credentials: 'same-origin' })
+          .then(response => {
+            if (!response.ok) throw new Error('Backend session request failed');
+            return response.json();
+          })
+          .then(session => {
+            if (session.authenticated && session.user) {
+              const user = session.user;
+              state.users = [{
+                id: user.id,
+                email: user.email,
+                full_name: user.full_name,
+                role: user.role,
+                is_active: user.is_active,
+                kyc: user.kyc_status,
+                balance_usd: user.balance_usd,
+                demo_balance_usd: 0
+              }];
+              state.currentUserEmail = user.email;
+            }
+          })
+          .catch(() => window.showToast('Python backend is unavailable. Account actions may not work.', true))
+          .finally(render);
+        // Live ticking clock every second
+        setInterval(() => {
+          const clk = document.getElementById('live-clock');
+          if (clk) clk.textContent = new Date().toUTCString().slice(17, 25) + ' UTC';
+        }, 1000);
+        // Live simulated price ticks every 4 seconds
+        setInterval(() => {
+          CRYPTO_MARKETS.forEach(m => {
+            if (m.symbol === 'USDT' || m.symbol === 'USDC') return;
+            const d = (Math.random() - 0.49) * 0.003;
+            m.price = Math.max(0.01, m.price * (1 + d));
+            m.change = Math.max(-15, Math.min(25, m.change + d * 100));
+          });
+          const btcEl = document.getElementById('live-btc-price');
+          if (btcEl) {
+            const newP = CRYPTO_MARKETS[0].price;
+            btcEl.textContent = fmtMoney(newP, 2);
+            btcEl.classList.remove('flash-up', 'flash-down');
+            void btcEl.offsetWidth;
+            btcEl.classList.add(newP >= lastBtcPrice ? 'flash-up' : 'flash-down');
+            lastBtcPrice = newP;
+          }
+          const chgEl = document.getElementById('live-btc-chg');
+          if (chgEl) {
+            const c = CRYPTO_MARKETS[0].change;
+            chgEl.textContent = `${c >= 0 ? '+' : ''}${c.toFixed(2)}%`;
+            chgEl.style.color = c >= 0 ? 'var(--emerald)' : 'var(--danger)';
+          }
+        }, 4000);
+      });
+    })();
   </script>
 </body>
 </html>
